@@ -61,3 +61,6 @@ Independence, sampling assumptions and feature availability remain the caller's 
     x_test = plan.transform_sparse(test.join(test_extra))
 
 The zero denominator becomes missing, then receives the training-derived imputation. The unseen region has its own indicator. No test values change the learned plan.
+
+- DistanceDetector.fit(frame, columns, target=None, threshold=4., ridge=.05, max_training_rows=50000, seed=42): fitted numeric distance screening; score(frame, max_rows=2000000) returns distances and nullable flags. Thresholds require validation.
+- regression_diagnostics(observed, predicted, baseline=None): matched finite residual and baseline metrics; signed error is prediction minus observation.

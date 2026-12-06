@@ -150,3 +150,17 @@ Feature expressions support difference, ratio, product and log1p. They return on
 ## Additional statistical comparisons
 
 `compare_paired(first, second)` evaluates matched mean differences using a paired t-test. Missing or nonfinite pairs are excluded together. `compare_ranks(first, second)` reports Mann–Whitney U, an asymptotic tie-corrected p-value and probability-of-superiority and rank-biserial effect estimates. If all pooled observations are identical, the rank effect is zero and the asymptotic p-value is omitted because the variance is zero. The rank test is not generally a test of medians. Check sample independence and the stated assumptions before interpreting results. See the [API reference](docs/api.md) for the public interfaces and limitations.
+
+## Fitted anomaly screening and regression diagnostics
+
+```python
+from xplora import DistanceDetector, regression_diagnostics
+
+detector = DistanceDetector.fit(train, columns=["load", "power"], threshold=4.)
+scores = detector.score(test)
+metrics = regression_diagnostics(y_test, predictions, baseline=baseline_predictions)
+```
+
+The distance detector learns robust marginal scaling and regularised covariance geometry on a trimmed, complete-case training reference. Scoring does not refit. Nonfinite observations are unscored, the source index is preserved, and the threshold is a caller-selected distance rather than a probability. Calibrate the threshold using an appropriate validation set before operational use. A flag is not proof of a data error. The fitted detector is not covered by the preprocessing JSON persistence format.
+
+Regression diagnostics compare matched finite predictions and observations. They report MAE, RMSE, median absolute error, signed error, R² and under/overprediction fractions. When a baseline is supplied, the comparison uses the same matched rows and reports relative MSE improvement. Constant outcomes have undefined R²; a perfect baseline has undefined relative improvement. These metrics do not replace evaluation design or establish causality.
