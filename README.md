@@ -195,3 +195,9 @@ Xplora focuses on inspecting, validating and preparing data independently of a m
 Reference numerical checks compare fitted PCA, preprocessing and regression metrics with scikit-learn. The minimum-version workflow verifies a representative older dependency set, and licence metadata is included with the dependency audit. See [release checklist](docs/release-checklist.md).
 
 For the intended handoff to the model workflow, see [Working with Xplora and BuildML](docs/buildml-handoff.md). Release changes are listed in the [unreleased changelog](CHANGELOG.md).
+
+## Auditable data readiness
+
+Use `Readiness` to declare a purpose, assess explicit acceptance rules, investigate findings, propose changes, authorise selected operations, verify the resulting data and export a linked audit record. Rules can block or require review; an unassessed blocking rule cannot pass. Changes require a plan identifier, selected operation identifiers, an approver name and a reason. No automatic approval or mutation of the original data occurs.
+
+See [the readiness workflow](docs/readiness.md). The first implementation covers scalar missingness, nonfinite values, duplicate fractions, distinctness and row-count thresholds. The audit records approvals as supplied by the caller; it does not authenticate people or provide tamper-proof storage. Policy satisfaction is conditional on the declared rules and is not universal data fitness.

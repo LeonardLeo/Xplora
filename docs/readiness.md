@@ -1,0 +1,28 @@
+# Auditable data readiness
+
+    from xplora import Readiness, AcceptanceRule, Change
+
+    workflow = Readiness(data, purpose="Monthly operational reporting",
+        rules=[AcceptanceRule("coverage", "missing_fraction", .1, "income",
+                             rationale="Required for monthly totals"),
+               AcceptanceRule("rows", "minimum_rows", 100)])
+
+    report = workflow.discover()
+    findings = workflow.diagnose()
+
+    # Example only: a replacement is justified only if the source convention
+    # and intended use support it. Zero is not a general missing-value remedy.
+    plan = workflow.propose([
+        Change("fill-income", "fill", "Source confirms missing denotes zero",
+               column="income", value=0, addresses=("coverage",))
+    ])
+    prepared = workflow.prepare(plan_id=plan, approved_ids=["fill-income"],
+                                 approved_by="data steward", reason="Source convention confirmed")
+    comparison = workflow.verify()
+    record = workflow.document("readiness.json")
+
+The six stages connect exploratory findings with declared policy, explicit changes and revalidation. The initial release covers four cleaning operations and five acceptance metrics. A failed or unassessed blocking rule prevents a passed policy. Review-level failures remain visible. Verification compares source and current acceptance results and missingness; it does not establish whether an imputation is statistically valid.
+
+The source and current datasets are separate copies. Plans are bound to current data and cannot be reused after application. Approved operations execute in declared order; a failed operation does not commit any of the proposed data changes. The target cannot be directly filled or stripped, although explicitly approved row removal can affect the target distribution.
+
+Exports include a hash-linked event chain and version-scoped dataset fingerprints. verify_record(record) detects inconsistent records, not adversarial rewriting with recomputed hashes. Caller-supplied approval is not authenticated. Treat hashes and metadata as potentially sensitive. Fill values are omitted from the exported record, so replay requires the original approved plan separately. This is a local audit record, not a regulated compliance system.
