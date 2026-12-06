@@ -64,3 +64,7 @@ The zero denominator becomes missing, then receives the training-derived imputat
 
 - DistanceDetector.fit(frame, columns, target=None, threshold=4., ridge=.05, max_training_rows=50000, seed=42): fitted numeric distance screening; score(frame, max_rows=2000000) returns distances and nullable flags. Thresholds require validation.
 - regression_diagnostics(observed, predicted, baseline=None): matched finite residual and baseline metrics; signed error is prediction minus observation.
+
+- PCATransformer.fit(frame, columns, components=2, target=None, max_training_rows=50000, seed=42): training-only standardised PCA; transform(frame, max_rows=2000000) returns component scores and preserves index.
+- calibrate_detector(detector, validation, alpha=.05): immutable threshold adjustment from separate reference-only calibration scores and audit.
+- evaluate_detector(detector, data, labels): labelled confusion counts, coverage, precision, recall and false-positive rate.

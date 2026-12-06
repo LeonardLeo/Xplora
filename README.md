@@ -166,3 +166,20 @@ The distance detector learns robust marginal scaling and regularised covariance 
 Regression diagnostics compare matched finite predictions and observations. They report MAE, RMSE, median absolute error, signed error, R² and under/overprediction fractions. When a baseline is supplied, the comparison uses the same matched rows and reports relative MSE improvement. Constant outcomes have undefined R²; a perfect baseline has undefined relative improvement. These metrics do not replace evaluation design or establish causality.
 
 The cross-platform workflow checks the test suite on Windows and macOS using Python 3.11, in addition to the Linux Python-version matrix.
+
+## Fitted dimensionality reduction and anomaly calibration
+
+```python
+from xplora import PCATransformer, calibrate_detector, evaluate_detector
+
+pca = PCATransformer.fit(train, columns=["load", "power"], components=2)
+train_components = pca.transform(train)
+test_components = pca.transform(test)
+
+calibrated, audit = calibrate_detector(detector, normal_validation, alpha=.05)
+results = evaluate_detector(calibrated, labelled_test, anomaly_labels)
+```
+
+PCA learns scaling and component directions from complete training observations. It preserves row order and index; incomplete or unrepresentable new observations remain unscored. Repeated eigenvalues may have nonunique directions. The fitted PCA object is separate from the exploratory EDA PCA report and is not yet covered by JSON plan persistence.
+
+Calibration uses an order statistic of finite scores from a separate reference-only validation set. With exchangeable normal scores, a fixed detector and a strict greater-than flag, the order-statistic rule controls marginal false flags at the requested level. It does not guarantee a particular test-set false-positive rate, detect anomalies by itself, or hold under distribution shift. Labelled evaluation reports confusion counts and coverage; unscored observations are excluded from the rates.
