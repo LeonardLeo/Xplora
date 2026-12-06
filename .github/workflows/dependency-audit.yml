@@ -1,0 +1,28 @@
+name: Dependency review
+on:
+  push:
+    branches: [main, portfolio/xplora-foundation]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m venv /tmp/runtime
+      - run: /tmp/runtime/bin/python -m pip install .
+      - run: /tmp/runtime/bin/python -m pip check
+      - run: /tmp/runtime/bin/python -m pip freeze --exclude xplora > runtime-requirements.txt
+      - run: python -m pip install pip-audit
+      - run: python -m pip_audit -r runtime-requirements.txt --format json --output dependency-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: |
+            runtime-requirements.txt
+            dependency-audit.json

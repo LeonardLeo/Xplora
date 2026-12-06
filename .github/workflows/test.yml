@@ -20,6 +20,11 @@ jobs:
       - run: python -m pip install -e '.[test]'
       - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@e62c293d3fb901d0dc7d326598879c6504591397"
       - run: python -m pytest -q
+      - name: Real dataset integration
+        if: matrix.python == '3.11'
+        run: |
+          python -m pip install 'scikit-learn>=1.5,<1.9'
+          python benchmarks/real_data.py
       - name: Build and check distributions
         if: matrix.python == '3.11'
         run: |

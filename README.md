@@ -183,3 +183,7 @@ results = evaluate_detector(calibrated, labelled_test, anomaly_labels)
 PCA learns scaling and component directions from complete training observations. It preserves row order and index; incomplete or unrepresentable new observations remain unscored. Repeated eigenvalues may have nonunique directions. The fitted PCA object is separate from the exploratory EDA PCA report and is not yet covered by JSON plan persistence.
 
 Calibration uses an order statistic of finite scores from a separate reference-only validation set. With exchangeable normal scores, a fixed detector and a strict greater-than flag, the order-statistic rule controls marginal false flags at the requested level. It does not guarantee a particular test-set false-positive rate, detect anomalies by itself, or hold under distribution shift. Labelled evaluation reports confusion counts and coverage; unscored observations are excluded from the rates.
+
+## Release checks
+
+The real-data integration workflow uses bundled scikit-learn datasets; no dataset records are included in the repository. Dependency checks resolve the package's runtime requirements in an isolated environment and audit that resolved set against known advisories. An audit is a point-in-time check, not a guarantee of security. A public distribution licence and dependency licence review are required before release.
