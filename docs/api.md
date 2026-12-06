@@ -39,7 +39,7 @@ All inputs are local pandas DataFrames unless a function explicitly accepts samp
 | --- | --- |
 | compare_means(first, second, confidence=.95) | Welch independent t-test, mean difference and confidence interval |
 | compare_paired(first, second, confidence=.95) | Paired t-test and mean-difference interval, matched finite pairs |
-| compare_ranks(first, second) | Mann–Whitney U, two-sided asymptotic p-value and rank effect |
+| compare_ranks(first, second) | Mann–Whitney U, two-sided asymptotic p-value and rank effect; p-value omitted for an entirely tied sample |
 | compare_proportions(first_successes, first_total, second_successes, second_total, confidence=.95) | Newcombe-Wilson difference interval |
 | adjust_pvalues(pvalues, method="holm") | Holm or Benjamini-Hochberg adjusted values in original order |
 

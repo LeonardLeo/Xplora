@@ -8,7 +8,7 @@ Python 3.10 or later is required. Install from this repository while the package
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@e4ec1f0645961b5cea122e6407629ef66cc40048"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@07c85516ff054268061248ffa09d581333578131"
 python -m pytest -q
 ```
 
@@ -149,4 +149,4 @@ Feature expressions support difference, ratio, product and log1p. They return on
 
 ## Additional statistical comparisons
 
-`compare_paired(first, second)` evaluates matched mean differences using a paired t-test. Missing or nonfinite pairs are excluded together. `compare_ranks(first, second)` reports Mann–Whitney U, an asymptotic tie-corrected p-value and probability-of-superiority and rank-biserial effect estimates. The rank test is not generally a test of medians. Check sample independence and the stated assumptions before interpreting results. See the [API reference](docs/api.md) for the public interfaces and limitations.
+`compare_paired(first, second)` evaluates matched mean differences using a paired t-test. Missing or nonfinite pairs are excluded together. `compare_ranks(first, second)` reports Mann–Whitney U, an asymptotic tie-corrected p-value and probability-of-superiority and rank-biserial effect estimates. If all pooled observations are identical, the rank effect is zero and the asymptotic p-value is omitted because the variance is zero. The rank test is not generally a test of medians. Check sample independence and the stated assumptions before interpreting results. See the [API reference](docs/api.md) for the public interfaces and limitations.

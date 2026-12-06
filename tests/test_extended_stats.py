@@ -27,4 +27,7 @@ def test_rank_effect_ties_and_direction():
     assert result["probability_of_superiority"] == .125
     assert result["rank_biserial"] == -.75
     assert result["excluded_first"] == 1
-    assert compare_ranks([1., 1.], [1., 1.])["probability_of_superiority"] == .5
+    tied = compare_ranks([1., 1.], [1., 1.])
+    assert tied["probability_of_superiority"] == .5
+    assert tied["all_tied"] is True
+    assert tied["p_value"] is None

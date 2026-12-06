@@ -9,6 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.10', '3.11', '3.12']
     steps:
@@ -17,7 +18,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[test]'
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@e4ec1f0645961b5cea122e6407629ef66cc40048"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@07c85516ff054268061248ffa09d581333578131"
       - run: python -m pytest -q
       - name: Build and check distributions
         if: matrix.python == '3.11'

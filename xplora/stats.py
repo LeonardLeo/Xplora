@@ -129,14 +129,22 @@ def compare_ranks(first, second):
     a, b = a[np.isfinite(a)], b[np.isfinite(b)]
     if min(len(a), len(b)) < 2:
         raise ValueError("Each sample needs at least two finite values")
-    result = stats.mannwhitneyu(a, b, alternative="two-sided", method="asymptotic")
-    effect = float(result.statistic)/(len(a)*len(b))
-    if not np.isfinite(result.pvalue):
-        raise ValueError("Rank comparison is undefined")
+    # All pooled values equal: U is exactly half the cross-pairs, while the
+    # asymptotic variance is zero. Report the degenerate case explicitly.
+    all_tied = bool(np.all(a == a[0]) and np.all(b == a[0]))
+    if all_tied:
+        statistic, p_value, effect = len(a)*len(b)/2., None, .5
+    else:
+        result = stats.mannwhitneyu(a, b, alternative="two-sided", method="asymptotic")
+        statistic = float(result.statistic)
+        p_value = float(result.pvalue)
+        effect = statistic/(len(a)*len(b))
+        if not np.isfinite(p_value):
+            raise ValueError("Rank comparison is undefined")
     return {"method": "Mann-Whitney U (asymptotic, tie corrected)",
             "n_first": len(a), "n_second": len(b),
             "excluded_first": sizes[0]-len(a), "excluded_second": sizes[1]-len(b),
-            "u_statistic": float(result.statistic), "p_value": float(result.pvalue),
+            "u_statistic": statistic, "p_value": p_value, "all_tied": all_tied,
             "probability_of_superiority": effect, "rank_biserial": 2*effect-1,
             "assumptions": ["Independent observations within and between samples",
                             "Asymptotic p-values may be unreliable for very small samples"],
