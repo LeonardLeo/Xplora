@@ -8,6 +8,7 @@ from .features import inspect_features
 from .visuals import missingness_chart
 from .preprocessing import NumericPreprocessor
 from .mixed import MixedPreprocessor
+from .persistence import save_plan, load_plan
 
 __all__ = ["Xplora", "ColumnRule", "validate", "CleaningResult", "clean",
-           "compare_means", "compare_proportions", "adjust_pvalues", "compare_datasets", "inspect_features", "missingness_chart", "NumericPreprocessor", "MixedPreprocessor"]
+           "compare_means", "compare_proportions", "adjust_pvalues", "compare_datasets", "inspect_features", "missingness_chart", "NumericPreprocessor", "MixedPreprocessor", "save_plan", "load_plan"]

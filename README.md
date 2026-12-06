@@ -112,4 +112,16 @@ X_train = plan.transform(train)
 X_test = plan.transform(test)
 ```
 
-Categorical vocabularies are learned on training data only. Missing and unseen categories receive distinct indicator columns, or unseen values can be rejected with `unknown="error"`. String and boolean categories are kept distinct; numeric category codes should be converted explicitly by the caller if appropriate. Encoded names are positional and do not expose the original category labels. The fitted schema is inspectable through `parameters()`; revealing category values is opt-in. The fitted object itself retains its vocabularies, which may contain sensitive data. Output width and cell budgets limit dense one-hot encoding. This is not a sparse encoder or a persisted model format.
+Categorical vocabularies are learned on training data only. Missing and unseen categories receive distinct indicator columns, or unseen values can be rejected with `unknown="error"`. String and boolean categories are kept distinct; numeric category codes should be converted explicitly by the caller if appropriate. Encoded names are positional and do not expose the original category labels. The fitted schema is inspectable through `parameters()`; revealing category values is opt-in. The fitted object itself retains its vocabularies, which may contain sensitive data. Output width and cell budgets limit dense one-hot encoding. This is not a sparse encoder.
+
+### Reuse fitted preprocessing in another process
+
+```python
+from xplora import save_plan, load_plan
+
+save_plan(plan, "preprocessing.json", include_sensitive=True)
+restored = load_plan("preprocessing.json")
+new_features = restored.transform(new_data)
+```
+
+The versioned JSON format stores the fitted numeric parameters and categorical vocabularies, including their types and order. It does not execute Python objects when loading. Invalid versions, nonfinite parameters, nonpositive scales, duplicate fields, incompatible targets and malformed category tokens are rejected. Plan size and feature counts are bounded. Export requires explicit opt-in and refuses to overwrite an existing file. Keep these files private: the learned values and category labels can reveal training-data information. Validation does not authenticate an untrusted file, so only use plans whose provenance you trust.
