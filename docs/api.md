@@ -25,7 +25,7 @@ All inputs are local pandas DataFrames unless a function explicitly accepts samp
 - NumericPreprocessor.fit(frame, columns, target=None, impute="median", scale=False): finite mean or median imputation and optional standardisation. transform(frame) returns selected numeric features, preserving index.
 - MixedPreprocessor.fit(frame, numeric_columns=(), categorical_columns=(), target=None, impute="median", scale=False, max_levels=50, unknown="indicator"): adds categorical indicators. transform(frame, max_output_cells=20000000) returns a dense DataFrame; transform_sparse(frame, max_stored_entries=20000000) returns a SciPy CSR matrix. feature_names() describes output order.
 - save_plan(plan, path, include_sensitive=False) and load_plan(path): versioned validated JSON. Export needs explicit opt-in and refuses overwrite. Keep plans private.
-- Feature(name, operation, columns) and derive_features(frame, features, target=None, max_output_cells=20000000): difference, ratio, product and log1p; returns derived DataFrame and audit. Undefined results become NaN.
+- Feature(name, operation, columns) and derive_features(frame, features, target=None, max_output_cells=20000000): difference, ratio, product, log1p, sum, absolute, sqrt and square; returns derived DataFrame and audit. Undefined results become NaN.
 
 ## Diagnostics
 

@@ -25,7 +25,7 @@ def derive_features(frame, features, *, target=None, max_output_cells=20_000_000
     if len(frame)*len(features) > max_output_cells:
         raise ValueError("Output cell budget exceeded")
     result, audit = {}, []
-    arity = {"difference": 2, "ratio": 2, "product": 2, "log1p": 1}
+    arity = {"difference": 2, "ratio": 2, "product": 2, "log1p": 1, "sum": 2, "absolute": 1, "sqrt": 1, "square": 1}
     for rule in features:
         if not isinstance(rule, Feature):
             raise TypeError("Expected Feature objects")
@@ -50,6 +50,14 @@ def derive_features(frame, features, *, target=None, max_output_cells=20_000_000
                 value = a - operands[1]
             elif rule.operation == "product":
                 value = a * operands[1]
+            elif rule.operation == "sum":
+                value = a + operands[1]
+            elif rule.operation == "absolute":
+                value = np.abs(a)
+            elif rule.operation == "sqrt":
+                value = np.sqrt(a)
+            elif rule.operation == "square":
+                value = np.square(a)
             else:
                 value = np.log1p(a)
         invalid = ~np.isfinite(value)

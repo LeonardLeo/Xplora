@@ -8,7 +8,7 @@ Python 3.10 or later is required. Install from this repository while the package
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@e62c293d3fb901d0dc7d326598879c6504591397"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@4693fb7e90a552f82f154c72ebde76fd62732630"
 python -m pytest -q
 ```
 
@@ -145,7 +145,7 @@ features, audit = derive_features(
 )
 ```
 
-Feature expressions support difference, ratio, product and log1p. They return only the new columns and an audit of undefined or missing results. A zero denominator, invalid log domain or nonfinite result becomes missing, not zero. Existing names and declared targets are protected. These are deterministic expressions, not automatic feature selection; fit any subsequent imputation on training data alone.
+Feature expressions support difference, ratio, product, log1p, sum, absolute value, square root and square. They return only the new columns and an audit of undefined or missing results. A zero denominator, invalid log domain or nonfinite result becomes missing, not zero. Existing names and declared targets are protected. These are deterministic expressions, not automatic feature selection; fit any subsequent imputation on training data alone.
 
 ## Additional statistical comparisons
 
@@ -187,3 +187,9 @@ Calibration uses an order statistic of finite scores from a separate reference-o
 ## Release checks
 
 The real-data integration workflow uses bundled scikit-learn datasets; no dataset records are included in the repository. Dependency checks resolve the package's runtime requirements in an isolated environment and audit that resolved set against known advisories. An audit is a point-in-time check, not a guarantee of security. A public distribution licence and dependency licence review are required before release.
+
+## Product boundaries
+
+Xplora focuses on inspecting, validating and preparing data independently of a model workflow. Xplora-Automated-EDA is its standalone exploratory reporting engine. BuildML provides model-oriented sessions, fitting, cross-validation and evaluation, with its own preprocessing facilities. Use Xplora before or alongside any modelling framework, including BuildML; neither package currently requires BuildML. The optional numerical utilities are standalone checks, not an alternative model-training framework. Keep preprocessing learned from held-out observations out of training and cross-validation.
+
+Reference numerical checks compare fitted PCA, preprocessing and regression metrics with scikit-learn. The minimum-version workflow verifies a representative older dependency set, and licence metadata is included with the dependency audit. See [release checklist](docs/release-checklist.md).
