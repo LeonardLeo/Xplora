@@ -1,5 +1,5 @@
 """Explicit data readiness decisions, approved changes and integrity-linked records."""
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from hashlib import sha256
 import json
 import math
@@ -135,7 +135,7 @@ class Change:
 
 class Readiness:
     """A local, explicit workflow. No operation is approved automatically."""
-    def __init__(self,data,*,rules,purpose,target=None,max_row_loss_fraction=0.,references=None):
+    def __init__(self,data,*,rules,purpose,target=None,max_row_loss_fraction=0.,references=None, require_preview=False):
         check_frame(data)
         if not isinstance(purpose,str) or not purpose.strip():
             raise ValueError("Declare the intended data use")
@@ -143,6 +143,10 @@ class Readiness:
             raise ValueError("Target column not found")
         if isinstance(max_row_loss_fraction,bool) or not isinstance(max_row_loss_fraction,(int,float)) or not 0<=max_row_loss_fraction<=1:
             raise ValueError("max_row_loss_fraction must be in [0,1]")
+        if type(require_preview) is not bool:
+            raise ValueError('require_preview must be boolean')
+        self._require_preview=require_preview
+        self._previewed=set()
         self._max_row_loss_fraction=float(max_row_loss_fraction)
         self._source=data.copy(deep=True)
         self._current=data.copy(deep=True)
@@ -164,6 +168,9 @@ class Readiness:
         self._evidence={}
         self._verified_id=None
         initial=assess(self._source,self._rules,references=self._references)
+        self._policy_id=_hash({'purpose':purpose,'target':target,'rules':[asdict(r) for r in self._rules],
+                               'max_row_loss_fraction':self._max_row_loss_fraction,'require_preview':require_preview,
+                               'references':self._reference_ids})
         self._record("initial_assessment",initial)
 
     def _record(self,stage,details):
@@ -191,6 +198,11 @@ class Readiness:
                                  "findings":summary["findings"],"settings":summary["settings"]})
         return report
 
+    @property
+    def evidence_id(self):
+        """Most recent discovery hash for the current dataset, or None."""
+        return self._discovery_id if self._evidence.get(self._discovery_id)==_fingerprint(self._current) else None
+
     def diagnose(self):
         decision=assess(self._current,self._rules,references=self._references)
         self._record("diagnose",decision)
@@ -198,22 +210,78 @@ class Readiness:
 
     def propose(self,changes):
         changes=tuple(changes)
-        if not changes or any(not isinstance(c,Change) for c in changes):
+        if not changes or len(changes)>1000 or any(not isinstance(c,Change) for c in changes):
             raise ValueError("Propose explicit Change objects")
         if len({c.id for c in changes})!=len(changes):
             raise ValueError("Change identifiers must be unique")
         ids={r.id for r in self._rules}
+        current_id=_fingerprint(self._current)
         for c in changes:
-            if any(self._evidence.get(e)!=_fingerprint(self._current) for e in c.evidence):
+            if any(self._evidence.get(e)!=current_id for e in c.evidence):
                 raise ValueError("Evidence is unknown or belongs to a different dataset version")
             if not set(c.addresses)<=ids:
                 raise ValueError("Change references an unknown acceptance rule")
             if c.column is not None and (c.column not in self._current or c.column==self._target):
                 raise ValueError("Change references missing or protected target column")
         self._changes=changes
-        self._plan_id=_hash({"dataset":_fingerprint(self._current),"references":self._reference_ids,"changes":[_change_record(c) for c in changes]})
-        self._record("decide",{"plan_id":self._plan_id,"changes":[_change_record(c,redact=True) for c in changes]})
+        self._plan_id=_hash(self._plan_body())
+        self._previewed.clear()
+        self._record("decide",{"plan_id":self._plan_id,"policy_id":self._policy_id,"dataset":current_id,"changes":[_change_record(c,redact=True) for c in changes]})
         return self._plan_id
+
+    def _plan_body(self):
+        return {"format":"xplora-change-plan-v1","policy_id":self._policy_id,
+                "dataset":_fingerprint(self._current),"references":self._reference_ids,
+                "changes":[_change_record(c) for c in self._changes]}
+
+    def export_plan(self,path=None,*,include_sensitive=False):
+        """Export the pending proposal, including scalar fill values; not approval."""
+        if not self._changes or self._plan_id is None:
+            raise ValueError("No pending plan")
+        if include_sensitive is not True:
+            raise ValueError("Set include_sensitive=True to export full plan")
+        result=json.loads(_json(self._plan_body()))
+        result["plan_id"]=self._plan_id
+        if path is not None:
+            with Path(path).open("x",encoding="utf-8") as out:
+                json.dump(result,out,ensure_ascii=False,allow_nan=False,indent=2)
+                out.write("\n")
+        return result
+
+    def restore_plan(self,record):
+        """Restore proposal only on matching data/policy/references and known evidence."""
+        if not isinstance(record,dict):
+            raise ValueError("Plan must be a mapping")
+        body=dict(record)
+        digest=body.pop("plan_id",None)
+        if set(body)!={"format","policy_id","dataset","references","changes"} or body.get("format")!="xplora-change-plan-v1":
+            raise ValueError("Unsupported change plan format")
+        if not isinstance(digest,str) or _hash(body)!=digest:
+            raise ValueError("Plan checksum mismatch")
+        expected=self._plan_body()
+        if any(body[k]!=expected[k] for k in ("policy_id","dataset","references")):
+            raise ValueError("Plan data, policy or reference snapshot does not match")
+        raw=body["changes"]
+        if not isinstance(raw,list) or not 1<=len(raw)<=1000:
+            raise ValueError("Invalid plan change count")
+        changes=[]
+        for c in raw:
+            if not isinstance(c,dict) or set(c)!={"id","operation","reason","column","value","addresses","evidence"}:
+                raise ValueError("Invalid plan change fields")
+            if not isinstance(c["addresses"],list) or not isinstance(c["evidence"],list):
+                raise ValueError("Invalid plan links")
+            changes.append(Change(**dict(c,addresses=tuple(c["addresses"]),evidence=tuple(c["evidence"]))))
+        return self.propose(changes)
+
+    def discard_plan(self,*,reason):
+        if self._plan_id is None:
+            raise ValueError("No pending plan")
+        if not isinstance(reason,str) or not reason.strip():
+            raise ValueError("Record a reason for discarding the plan")
+        self._record("discard_plan",{"plan_id":self._plan_id,"reason":reason})
+        self._changes=()
+        self._plan_id=None
+        self._previewed.clear()
 
     def _candidate(self,plan_id,approved_ids):
         if not isinstance(plan_id,str) or plan_id!=self._plan_id or not self._changes:
@@ -247,6 +315,7 @@ class Readiness:
                 "policy_before":assess(self._current,self._rules,references=self._references),"policy_after":assess(candidate,self._rules,references=self._references),
                 "comparison":compare_datasets(self._current,candidate)}
         self._record("preview",result)
+        self._previewed.add((plan_id,frozenset(selected_ids)))
         return json.loads(_json(result))
 
     def prepare(self,*,plan_id,approved_ids,approved_by,reason):
@@ -254,6 +323,8 @@ class Readiness:
             raise ValueError("Record who approved the change and why")
         approved_ids=tuple(approved_ids)
         candidate,audit,before,after,loss=self._candidate(plan_id,approved_ids)
+        if self._require_preview and (plan_id,frozenset(approved_ids)) not in self._previewed:
+            raise ValueError("Preview this exact subset before approving")
         if loss>self._max_row_loss_fraction:
             raise ValueError("Proposed changes exceed cumulative row loss limit")
         self._record("prepare",{"plan_id":plan_id,"approved_ids":list(approved_ids),"approved_by":approved_by,
@@ -261,6 +332,7 @@ class Readiness:
         self._current=candidate
         self._changes=()
         self._plan_id=None
+        self._previewed.clear()
         self._verified_id=None
         return self.data
 
@@ -284,6 +356,7 @@ class Readiness:
         record={"format":"xplora-readiness-v1","purpose":self._purpose,"target":self._target,
                 "source_id":self._source_id,"current_id":current_id,
                 "max_row_loss_fraction":self._max_row_loss_fraction,"reference_ids":self._reference_ids,
+                "policy_id":self._policy_id,"require_preview":self._require_preview,
                 "verification_current":self._verified_id==current_id,
                 "pending_plan":self._plan_id,
                 "status":assess(self._current,self._rules,references=self._references)["status"] if self._verified_id==current_id and self._plan_id is None else "verification_required",

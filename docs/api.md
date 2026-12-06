@@ -76,3 +76,5 @@ The zero denominator becomes missing, then receives the training-derived imputat
 - `Change(id, operation, reason, column=None, value=None, addresses=())`: proposed operation.
 - `discover`, `diagnose`, `propose`, `preview`, `prepare`, `verify`, `document`: see [readiness guide](readiness.md).
 - `verify_record(record)`: checks consistency of the exported record, not authenticity.
+
+`ContractRule` adds required-field, compound-key, cross-column and foreign-key constraints. `Readiness` accepts `references` and `require_preview`; `evidence_id`, `export_plan`, `restore_plan` and `discard_plan` support version-bound proposals. See the readiness guide for exact semantics and limitations.
