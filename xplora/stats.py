@@ -29,3 +29,64 @@ def compare_means(first, second, *, confidence=0.95):
             "confidence_level": confidence,
             "assumptions": ["Independent observations within and between samples",
                             "Mean comparison appropriate; small samples require approximately normal distributions"]}
+
+
+
+def compare_proportions(first_successes, first_total, second_successes, second_total,
+                        *, confidence=0.95):
+    """Independent binary outcomes: difference first minus second, Newcombe-Wilson CI."""
+    from math import sqrt
+    from numbers import Integral
+
+    if not 0 < confidence < 1:
+        raise ValueError("Confidence must be between zero and one")
+    for successes, total in ((first_successes, first_total), (second_successes, second_total)):
+        if (isinstance(successes, bool) or isinstance(total, bool)
+                or not isinstance(successes, Integral) or not isinstance(total, Integral)
+                or total <= 0 or not 0 <= successes <= total):
+            raise ValueError("Supply integer successes between zero and the positive total")
+    a, b = first_successes/first_total, second_successes/second_total
+    z = float(stats.norm.ppf((1 + confidence)/2))
+    if not np.isfinite(z):
+        raise ValueError("Confidence is too close to one for floating-point precision")
+
+    def wilson(p, n):
+        denominator = 1 + z*z/n
+        centre = (p + z*z/(2*n))/denominator
+        radius = z*sqrt(p*(1-p)/n + z*z/(4*n*n))/denominator
+        return max(0., centre-radius), min(1., centre+radius)
+
+    al, au = wilson(a, first_total)
+    bl, bu = wilson(b, second_total)
+    d = a-b
+    return {
+        "method": "Newcombe-Wilson independent-proportions interval",
+        "first_proportion": a, "second_proportion": b, "difference": d,
+        "confidence_interval": [max(-1., d-sqrt((a-al)**2+(bu-b)**2)),
+                                min(1., d+sqrt((au-a)**2+(b-bl)**2))],
+        "confidence_level": confidence,
+        "assumptions": ["Independent Bernoulli observations within and between groups",
+                        "Each unit contributes exactly one binary outcome"],
+        "warning": "Do not treat repeated events, impressions or clustered observations as independent units.",
+    }
+
+
+def adjust_pvalues(pvalues, *, method="holm"):
+    """Control family-wise error (Holm) or FDR (Benjamini-Hochberg)."""
+    p = np.asarray(pvalues, dtype=float)
+    if p.ndim != 1 or not np.isfinite(p).all() or ((p < 0) | (p > 1)).any():
+        raise ValueError("P-values must be a one-dimensional sequence in [0, 1]")
+    if method not in ("holm", "benjamini-hochberg"):
+        raise ValueError("Unsupported correction")
+    n = len(p)
+    if not n:
+        return []
+    order = np.argsort(p, kind="stable")
+    ranks = np.arange(1, n+1)
+    if method == "holm":
+        corrected = np.maximum.accumulate(p[order]*(n-ranks+1))
+    else:
+        corrected = np.minimum.accumulate((p[order]*n/ranks)[::-1])[::-1]
+    result = np.empty(n)
+    result[order] = np.clip(corrected, 0, 1)
+    return result.tolist()

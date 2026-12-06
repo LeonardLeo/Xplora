@@ -17,5 +17,5 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[test]'
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@023c7e6473b3b87c78128ed0cf4279866ebcf3c8"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@37c8f8120f9f04697d7a099a9299d6defd2fdd54"
       - run: python -m pytest -q

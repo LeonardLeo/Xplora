@@ -8,7 +8,7 @@ Python 3.10 or later is required. Install from this repository while the package
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@023c7e6473b3b87c78128ed0cf4279866ebcf3c8"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@37c8f8120f9f04697d7a099a9299d6defd2fdd54"
 python -m pytest -q
 ```
 
@@ -48,7 +48,7 @@ A quality report records the number of violations per rule without returning ind
 | EDA | Local profiling through the standalone EDA component |
 | Quality | Required fields, nullability, uniqueness, type, range and allowed values |
 | Clean | Explicit filling, whitespace trimming and removal of empty or duplicate records |
-| Stats | Welch independent-samples mean comparison, confidence interval and assumptions |
+| Stats | Welch mean comparison, Newcombe-Wilson proportion intervals and multiple-testing corrections |
 | Compare | Schema, missingness and descriptive distribution distances |
 | Features | Numeric redundancy, VIF and target-copy screening |
 | Visuals | Standalone SVG missingness charts |
@@ -65,6 +65,18 @@ comparison = xp.compare(result.data)
 The feature module flags highly correlated numeric pairs and exact copies of the target on observed pairs. It also estimates variance inflation factors (VIF) on a shared complete-case subset, where there are more observations than eligible predictors. VIF is a measure of linear redundancy; near-singular results are represented by a null value and an explicit flag. These checks do not establish target leakage or automatically discard a field.
 
 Dataset comparison reports missingness and schema changes on all rows. It uses Kolmogorov–Smirnov distance and Wasserstein distance for finite numeric observations, and total variation distance for bounded categorical distributions. Distribution comparisons may use deterministic row samples; sample sizes are included. These distances quantify differences, not statistical significance. Category labels are not included in the result.
+
+## Statistical comparisons
+
+```python
+from xplora import compare_means, compare_proportions, adjust_pvalues
+
+difference = compare_means([4, 6, 8], [5, 7, 9])
+conversion = compare_proportions(30, 200, 42, 200)
+corrected = adjust_pvalues([0.01, 0.04, 0.15], method="holm")
+```
+
+The proportion interval uses the Newcombe method based on two Wilson intervals. It remains usable for boundary proportions such as zero successes. The input must represent independent units with one binary outcome each; an advertising click count divided by impressions is not necessarily such a sample. Holm controls the family-wise error rate. Benjamini–Hochberg controls the false discovery rate under independence or appropriate positive dependence. Define the family of tests before applying either correction.
 
 ## Direction
 

@@ -8,7 +8,8 @@ def inspect_features(frame, *, target=None, threshold=.95, max_columns=50, max_r
     check_frame(frame)
     if target is not None and target not in frame:
         raise ValueError("Target column not found")
-    if not 0 < threshold <= 1 or not 2 <= max_columns <= 200 or max_rows < 3:
+    if (not 0 < threshold <= 1 or not isinstance(max_columns, int)
+            or not 2 <= max_columns <= 200 or not isinstance(max_rows, int) or max_rows < 3):
         raise ValueError("Invalid diagnostic limits")
     sample = frame.sample(n=max_rows, random_state=seed) if len(frame) > max_rows else frame
     fields = [c for c in frame if c != target and numeric(frame[c])]
@@ -44,13 +45,16 @@ def inspect_features(frame, *, target=None, threshold=.95, max_columns=50, max_r
         x = x / scale
         x -= x.mean(axis=0)
         x /= x.std(axis=0)
+        correlation = (x.T @ x) / len(x)
+        eigenvalues, eigenvectors = np.linalg.eigh(correlation)
+        singular = eigenvalues <= max(1e-12, float(eigenvalues[-1])*1e-12)
+        stable = ~singular
+        diagonal = np.sum(eigenvectors[:, stable]**2 / eigenvalues[stable], axis=1)
+        null_weight = np.sum(eigenvectors[:, singular]**2, axis=1)
         for i, name in enumerate(eligible):
-            y = x[:, i]
-            others = np.delete(x, i, axis=1)
-            beta = np.linalg.lstsq(others, y, rcond=None)[0]
-            unexplained = float(np.sum((y - others @ beta)**2) / np.sum(y*y))
-            vif.append({"column": name, "vif": None if unexplained <= 1e-12 else 1/unexplained,
-                        "singular_or_near_singular": unexplained <= 1e-12})
+            flagged = bool(null_weight[i] > 1e-9)
+            vif.append({"column": name, "vif": None if flagged else float(max(1., diagonal[i])),
+                        "singular_or_near_singular": flagged})
     return {"numeric_columns": selected, "omitted_numeric_columns": len(fields)-len(selected),
             "rows_examined": len(sample), "total_rows": len(frame), "threshold": threshold,
             "correlated_pairs": pairs, "target_copy_candidates": duplicate_target,
