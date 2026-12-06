@@ -47,7 +47,7 @@ A quality report records the number of violations per rule without returning ind
 | --- | --- |
 | EDA | Local profiling through the standalone EDA component |
 | Quality | Required fields, nullability, uniqueness, type, range and allowed values |
-| Clean | Explicit filling, whitespace trimming and removal of empty or duplicate records |
+| Clean | Explicit cleaning with audit records; fitted numeric imputation and scaling |
 | Stats | Welch mean comparison, Newcombe-Wilson proportion intervals and multiple-testing corrections |
 | Compare | Schema, missingness and descriptive distribution distances |
 | Features | Numeric redundancy, VIF and target-copy screening |
@@ -83,3 +83,19 @@ The proportion interval uses the Newcombe method based on two Wilson intervals. 
 The library is intended to grow into a toolkit for data exploration, quality, preparation, statistics, feature investigation, dataset drift, visualisation and reports. The task is forwarded to the EDA component so numeric class labels can be treated as categories. Feature engineering, additional drift metrics and richer visualisations are future work. There is no external network service or automated modelling in this version.
 
 The current implementation works with in-memory DataFrames. Reports may contain sensitive aggregates even when individual category labels are omitted. Review them before sharing. Statistical tests require the assumptions described in their outputs; a small p-value alone does not establish causation or practical significance.
+
+## Preprocessing for machine learning
+
+Split the data before learning imputation or scaling parameters. Use the same fitted plan for training, validation and test features.
+
+```python
+from xplora import NumericPreprocessor
+
+plan = NumericPreprocessor.fit(train, columns=["amount", "age"],
+                               target="outcome", impute="median", scale=True)
+train_features = plan.transform(train)
+test_features = plan.transform(test)
+parameters = plan.parameters()
+```
+
+Only the selected numeric columns are returned, in their specified order, and the target cannot be selected when declared. Missing and infinite values are replaced using finite training observations. Standardisation uses the completed training data and a unit scale for constant features. All-missing training features, incompatible input types and nonfinite transformations are rejected. Neither fitting nor transforming modifies the source data. The caller remains responsible for splitting correctly and ensuring that feature availability precedes the prediction outcome.

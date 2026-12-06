@@ -5,6 +5,7 @@ from .clean import clean
 from .compare import compare_datasets
 from .features import inspect_features
 from .visuals import missingness_chart
+from .preprocessing import NumericPreprocessor
 
 
 class Xplora:
@@ -38,6 +39,13 @@ class Xplora:
 
     def clean(self, **options):
         return clean(self._data, **options)
+
+    def fit_numeric(self, **options):
+        if self.target is not None:
+            if options.get('target', self.target) != self.target:
+                raise ValueError('Cannot override workspace target during preprocessing')
+            options['target'] = self.target
+        return NumericPreprocessor.fit(self._data, **options)
 
     def compare(self, current, **options):
         return compare_datasets(self._data, current, **options)

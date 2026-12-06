@@ -6,6 +6,7 @@ from .stats import compare_means, compare_proportions, adjust_pvalues
 from .compare import compare_datasets
 from .features import inspect_features
 from .visuals import missingness_chart
+from .preprocessing import NumericPreprocessor
 
 __all__ = ["Xplora", "ColumnRule", "validate", "CleaningResult", "clean",
-           "compare_means", "compare_proportions", "adjust_pvalues", "compare_datasets", "inspect_features", "missingness_chart"]
+           "compare_means", "compare_proportions", "adjust_pvalues", "compare_datasets", "inspect_features", "missingness_chart", "NumericPreprocessor"]
