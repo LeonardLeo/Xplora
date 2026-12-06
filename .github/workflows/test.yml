@@ -1,0 +1,21 @@
+name: Xplora foundation
+on:
+  push:
+    branches: [main, portfolio/xplora-foundation]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e '.[test]'
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@eb7aa829eba6c042fa84c9f91b54f9d9c8f675fd"
+      - run: python -m pytest -q
