@@ -33,9 +33,11 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
           python -m venv /tmp/xplora-package-check
-          /tmp/xplora-package-check/bin/python -m pip install dist/*.whl
+          python -m pip wheel --no-deps 'git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@f491b2d4a2a39333dee7fa0d268f527338d8a21f' --wheel-dir /tmp/xplora-eda-wheel
+          /tmp/xplora-package-check/bin/python -m pip install dist/*.whl /tmp/xplora-eda-wheel/*.whl
+          /tmp/xplora-package-check/bin/python -m pip check
           cd /tmp
-          /tmp/xplora-package-check/bin/python -c "import xplora; import pandas as pd; assert xplora.Xplora(pd.DataFrame({'x':[1,2]})).data.shape == (2,1)"
+          /tmp/xplora-package-check/bin/python -c "import xplora; import pandas as pd; assert xplora.Xplora(pd.DataFrame({'x':[1,2]})).eda().to_dict()['rows'] == 2"
       - uses: actions/upload-artifact@v4
         if: matrix.python == '3.11'
         with:

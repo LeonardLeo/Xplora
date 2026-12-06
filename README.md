@@ -193,3 +193,5 @@ The real-data integration workflow uses bundled scikit-learn datasets; no datase
 Xplora focuses on inspecting, validating and preparing data independently of a model workflow. Xplora-Automated-EDA is its standalone exploratory reporting engine. BuildML provides model-oriented sessions, fitting, cross-validation and evaluation, with its own preprocessing facilities. Use Xplora before or alongside any modelling framework, including BuildML; neither package currently requires BuildML. The optional numerical utilities are standalone checks, not an alternative model-training framework. Keep preprocessing learned from held-out observations out of training and cross-validation.
 
 Reference numerical checks compare fitted PCA, preprocessing and regression metrics with scikit-learn. The minimum-version workflow verifies a representative older dependency set, and licence metadata is included with the dependency audit. See [release checklist](docs/release-checklist.md).
+
+For the intended handoff to the model workflow, see [Working with Xplora and BuildML](docs/buildml-handoff.md). Release changes are listed in the [unreleased changelog](CHANGELOG.md).
