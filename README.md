@@ -99,3 +99,17 @@ parameters = plan.parameters()
 ```
 
 Only the selected numeric columns are returned, in their specified order, and the target cannot be selected when declared. Missing and infinite values are replaced using finite training observations. Standardisation uses the completed training data and a unit scale for constant features. All-missing training features, incompatible input types and nonfinite transformations are rejected. Neither fitting nor transforming modifies the source data. The caller remains responsible for splitting correctly and ensuring that feature availability precedes the prediction outcome.
+
+### Mixed numeric and categorical features
+
+```python
+from xplora import MixedPreprocessor
+
+plan = MixedPreprocessor.fit(train, numeric_columns=["amount"],
+                             categorical_columns=["region"], target="outcome",
+                             scale=True)
+X_train = plan.transform(train)
+X_test = plan.transform(test)
+```
+
+Categorical vocabularies are learned on training data only. Missing and unseen categories receive distinct indicator columns, or unseen values can be rejected with `unknown="error"`. String and boolean categories are kept distinct; numeric category codes should be converted explicitly by the caller if appropriate. Encoded names are positional and do not expose the original category labels. The fitted schema is inspectable through `parameters()`; revealing category values is opt-in. The fitted object itself retains its vocabularies, which may contain sensitive data. Output width and cell budgets limit dense one-hot encoding. This is not a sparse encoder or a persisted model format.
