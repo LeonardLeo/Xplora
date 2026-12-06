@@ -3,6 +3,8 @@ from ._frame import check_frame
 from .quality import validate
 from .clean import clean
 from .compare import compare_datasets
+from .features import inspect_features
+from .visuals import missingness_chart
 
 
 class Xplora:
@@ -28,6 +30,7 @@ class Xplora:
                 raise
             raise ImportError("Install Xplora-Automated-EDA before calling eda()") from exc
         options.setdefault("target", self.target)
+        options.setdefault("task", self.task)
         return analyse(self._data, **options)
 
     def quality(self, rules, **options):
@@ -36,8 +39,15 @@ class Xplora:
     def clean(self, **options):
         return clean(self._data, **options)
 
-    def compare(self, current):
-        return compare_datasets(self._data, current)
+    def compare(self, current, **options):
+        return compare_datasets(self._data, current, **options)
+
+    def features(self, **options):
+        options.setdefault('target', self.target)
+        return inspect_features(self._data, **options)
+
+    def visualise(self, path=None, **options):
+        return missingness_chart(self._data, path, **options)
 
     def report(self, path, **options):
         return self.eda(**options).to_html(path)
