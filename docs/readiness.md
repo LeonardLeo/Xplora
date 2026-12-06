@@ -49,3 +49,7 @@ Reference snapshots are copied and fingerprinted. Foreign keys require complete 
 ## Reusable change plans and approval gates
 
 Set `require_preview=True` to require a dry run of the exact selected operation subset before approval. Use `workflow.evidence_id` after discovery to reference the current report. `export_plan(path, include_sensitive=True)` writes the pending proposal, including fill values, policy identifier, reference fingerprints and dataset fingerprint. Treat this as sensitive. `restore_plan(record)` accepts only matching policy, dataset and reference snapshots and locally known evidence; repeat discovery with the same settings when restoring evidence-linked plans. It restores a proposal, not an approval. Verify the caller and the source independently: hashes are consistency checks, not signatures. Use `discard_plan(reason=...)` to record a withdrawn proposal. A preview and new approval are still required when preview enforcement is enabled.
+
+## Controlled real-data case
+
+Run `python benchmarks/readiness_case.py` after installing the development dependencies and scikit-learn. The bundled Wine dataset is used with deliberately injected missingness and one repeated record. The workflow authorises only deduplication, verifies that the reference/key constraints pass, and leaves the overall dataset blocked because the required measurement remains missing. This is a controlled test of the decision workflow, not a real source-system incident or a claim about the Wine dataset's original quality.
