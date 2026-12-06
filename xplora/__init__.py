@@ -2,7 +2,7 @@
 from .workspace import Xplora
 from .quality import ColumnRule, validate
 from .clean import CleaningResult, clean
-from .stats import compare_means, compare_proportions, adjust_pvalues
+from .stats import compare_means, compare_proportions, adjust_pvalues, compare_paired, compare_ranks
 from .compare import compare_datasets
 from .features import inspect_features
 from .visuals import missingness_chart
@@ -12,4 +12,4 @@ from .persistence import save_plan, load_plan
 from .engineering import Feature, derive_features
 
 __all__ = ["Xplora", "ColumnRule", "validate", "CleaningResult", "clean",
-           "compare_means", "compare_proportions", "adjust_pvalues", "compare_datasets", "inspect_features", "missingness_chart", "NumericPreprocessor", "MixedPreprocessor", "save_plan", "load_plan", "Feature", "derive_features"]
+           "compare_means", "compare_proportions", "adjust_pvalues", "compare_paired", "compare_ranks", "compare_datasets", "inspect_features", "missingness_chart", "NumericPreprocessor", "MixedPreprocessor", "save_plan", "load_plan", "Feature", "derive_features"]

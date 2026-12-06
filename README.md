@@ -146,3 +146,7 @@ features, audit = derive_features(
 ```
 
 Feature expressions support difference, ratio, product and log1p. They return only the new columns and an audit of undefined or missing results. A zero denominator, invalid log domain or nonfinite result becomes missing, not zero. Existing names and declared targets are protected. These are deterministic expressions, not automatic feature selection; fit any subsequent imputation on training data alone.
+
+## Additional statistical comparisons
+
+`compare_paired(first, second)` evaluates matched mean differences using a paired t-test. Missing or nonfinite pairs are excluded together. `compare_ranks(first, second)` reports Mann–Whitney U, an asymptotic tie-corrected p-value and probability-of-superiority and rank-biserial effect estimates. The rank test is not generally a test of medians. Check sample independence and the stated assumptions before interpreting results. See the [API reference](docs/api.md) for the public interfaces and limitations.

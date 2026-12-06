@@ -90,3 +90,54 @@ def adjust_pvalues(pvalues, *, method="holm"):
     result = np.empty(n)
     result[order] = np.clip(corrected, 0, 1)
     return result.tolist()
+
+
+
+def compare_paired(first, second, *, confidence=.95):
+    """Paired t-test on finite matched observations, difference first minus second."""
+    if not 0 < confidence < 1:
+        raise ValueError("Confidence must be between zero and one")
+    a, b = (np.asarray(v, dtype=float) for v in (first, second))
+    if a.ndim != 1 or b.ndim != 1 or a.shape != b.shape:
+        raise ValueError("Supply equally sized one-dimensional paired samples")
+    keep = np.isfinite(a) & np.isfinite(b)
+    with np.errstate(over="ignore", invalid="ignore"):
+        differences = a[keep]-b[keep]
+    if len(differences) < 2 or not np.isfinite(differences).all():
+        raise ValueError("At least two finite differences are required")
+    if np.var(differences, ddof=1) == 0:
+        raise ValueError("Paired differences have zero variance")
+    result = stats.ttest_1samp(differences, popmean=0)
+    ci = result.confidence_interval(confidence_level=confidence)
+    values = [differences.mean(), result.statistic, result.pvalue, ci.low, ci.high]
+    if not np.isfinite(values).all():
+        raise ValueError("Statistics cannot be estimated at this numeric scale")
+    return {"method": "Paired t-test", "pairs": len(differences),
+            "excluded_pairs": int((~keep).sum()), "mean_difference": float(values[0]),
+            "t_statistic": float(values[1]), "p_value": float(values[2]),
+            "confidence_interval": [float(ci.low), float(ci.high)], "confidence_level": confidence,
+            "assumptions": ["Matched observations must refer to the same units",
+                            "Pairs are independent; small samples require approximately normal differences"]}
+
+
+def compare_ranks(first, second):
+    """Mann-Whitney U with probability-of-superiority effect, tie corrected."""
+    a, b = (np.asarray(v, dtype=float) for v in (first, second))
+    if a.ndim != 1 or b.ndim != 1:
+        raise ValueError("Samples must be one-dimensional")
+    sizes = len(a), len(b)
+    a, b = a[np.isfinite(a)], b[np.isfinite(b)]
+    if min(len(a), len(b)) < 2:
+        raise ValueError("Each sample needs at least two finite values")
+    result = stats.mannwhitneyu(a, b, alternative="two-sided", method="asymptotic")
+    effect = float(result.statistic)/(len(a)*len(b))
+    if not np.isfinite(result.pvalue):
+        raise ValueError("Rank comparison is undefined")
+    return {"method": "Mann-Whitney U (asymptotic, tie corrected)",
+            "n_first": len(a), "n_second": len(b),
+            "excluded_first": sizes[0]-len(a), "excluded_second": sizes[1]-len(b),
+            "u_statistic": float(result.statistic), "p_value": float(result.pvalue),
+            "probability_of_superiority": effect, "rank_biserial": 2*effect-1,
+            "assumptions": ["Independent observations within and between samples",
+                            "Asymptotic p-values may be unreliable for very small samples"],
+            "warning": "Tests distributional differences; it is not generally a test of equal medians. Effect counts ties as one half."}

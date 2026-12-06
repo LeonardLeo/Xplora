@@ -19,3 +19,18 @@ jobs:
       - run: python -m pip install -e '.[test]'
       - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@e4ec1f0645961b5cea122e6407629ef66cc40048"
       - run: python -m pytest -q
+      - name: Build and check distributions
+        if: matrix.python == '3.11'
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+          python -m venv /tmp/xplora-package-check
+          /tmp/xplora-package-check/bin/python -m pip install dist/*.whl
+          cd /tmp
+          /tmp/xplora-package-check/bin/python -c "import xplora; import pandas as pd; assert xplora.Xplora(pd.DataFrame({'x':[1,2]})).data.shape == (2,1)"
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.11'
+        with:
+          name: xplora-development-distributions
+          path: dist/

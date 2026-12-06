@@ -1,0 +1,63 @@
+# Xplora API reference
+
+All inputs are local pandas DataFrames unless a function explicitly accepts samples or counts. Columns have unique, nonempty string names. Functions return new outputs; the workspace owns a copy of the input.
+
+## Workspace
+
+| Interface | Result |
+| --- | --- |
+| Xplora(data, target=None, task=None) | Data workspace; task is classification, regression, forecasting, exploration or None |
+| xp.data | Independent copy of the workspace data |
+| xp.eda(**options) | Standalone EDA Report; install the matching EDA package first |
+| xp.quality(rules, **options) | Rule-violation report |
+| xp.clean(**options) | CleaningResult with data and operation audit |
+| xp.features(**options) | Numeric redundancy, VIF and target-copy screening |
+| xp.compare(current, **options) | Schema, missingness and distribution distances |
+| xp.visualise(path=None, **options) | Missingness SVG |
+| xp.report(path, **options) | Local HTML EDA report |
+| xp.fit_numeric(**options) | Fitted NumericPreprocessor |
+| xp.fit_mixed(**options) | Fitted MixedPreprocessor |
+
+## Data preparation
+
+- ColumnRule(nullable=True, unique=False, kind=None, minimum=None, maximum=None, allowed=None): explicit column contract. validate(frame, rules, allow_extra=True) reports violations.
+- clean(frame, drop_duplicates=False, drop_empty_rows=False, drop_empty_columns=False, fill=None, strip_text=()): returns separate data and audit. No transformations by default.
+- NumericPreprocessor.fit(frame, columns, target=None, impute="median", scale=False): finite mean or median imputation and optional standardisation. transform(frame) returns selected numeric features, preserving index.
+- MixedPreprocessor.fit(frame, numeric_columns=(), categorical_columns=(), target=None, impute="median", scale=False, max_levels=50, unknown="indicator"): adds categorical indicators. transform(frame, max_output_cells=20000000) returns a dense DataFrame; transform_sparse(frame, max_stored_entries=20000000) returns a SciPy CSR matrix. feature_names() describes output order.
+- save_plan(plan, path, include_sensitive=False) and load_plan(path): versioned validated JSON. Export needs explicit opt-in and refuses overwrite. Keep plans private.
+- Feature(name, operation, columns) and derive_features(frame, features, target=None, max_output_cells=20000000): difference, ratio, product and log1p; returns derived DataFrame and audit. Undefined results become NaN.
+
+## Diagnostics
+
+- inspect_features(frame, target=None, threshold=.95, max_columns=50, max_rows=50000, seed=42): numeric pairs, VIF and target-copy candidates. These are screening signals, not verified leakage.
+- compare_datasets(reference, current, max_rows=50000, max_levels=100, seed=42): descriptive schema and distribution comparisons. Numeric KS and Wasserstein distances; categorical total variation. Samples and exclusions are disclosed.
+- missingness_chart(frame, path=None, max_columns=20): standalone SVG.
+
+## Statistics
+
+| Function | Method and output |
+| --- | --- |
+| compare_means(first, second, confidence=.95) | Welch independent t-test, mean difference and confidence interval |
+| compare_paired(first, second, confidence=.95) | Paired t-test and mean-difference interval, matched finite pairs |
+| compare_ranks(first, second) | Mann–Whitney U, two-sided asymptotic p-value and rank effect |
+| compare_proportions(first_successes, first_total, second_successes, second_total, confidence=.95) | Newcombe-Wilson difference interval |
+| adjust_pvalues(pvalues, method="holm") | Holm or Benjamini-Hochberg adjusted values in original order |
+
+Independence, sampling assumptions and feature availability remain the caller's responsibility. Statistical results do not establish causality.
+
+## Example: holdout-safe preparation
+
+    import pandas as pd
+    from xplora import MixedPreprocessor, Feature, derive_features
+
+    train = pd.DataFrame({"cost": [10., 20., 30.], "items": [1, 2, 3], "region": ["a", "b", "a"]})
+    test = pd.DataFrame({"cost": [40.], "items": [0], "region": ["new"]})
+    rules = [Feature("unit_cost", "ratio", ("cost", "items"))]
+    train_extra, _ = derive_features(train, rules)
+    test_extra, _ = derive_features(test, rules)
+    plan = MixedPreprocessor.fit(train.join(train_extra), numeric_columns=["unit_cost"],
+                                 categorical_columns=["region"])
+    x_train = plan.transform_sparse(train.join(train_extra))
+    x_test = plan.transform_sparse(test.join(test_extra))
+
+The zero denominator becomes missing, then receives the training-derived imputation. The unseen region has its own indicator. No test values change the learned plan.
