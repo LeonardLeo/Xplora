@@ -8,7 +8,7 @@ Python 3.10 or later is required. Install from this repository while the package
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@07c85516ff054268061248ffa09d581333578131"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@e62c293d3fb901d0dc7d326598879c6504591397"
 python -m pytest -q
 ```
 
@@ -164,3 +164,5 @@ metrics = regression_diagnostics(y_test, predictions, baseline=baseline_predicti
 The distance detector learns robust marginal scaling and regularised covariance geometry on a trimmed, complete-case training reference. Scoring does not refit. Nonfinite observations are unscored, the source index is preserved, and the threshold is a caller-selected distance rather than a probability. Calibrate the threshold using an appropriate validation set before operational use. A flag is not proof of a data error. The fitted detector is not covered by the preprocessing JSON persistence format.
 
 Regression diagnostics compare matched finite predictions and observations. They report MAE, RMSE, median absolute error, signed error, R² and under/overprediction fractions. When a baseline is supplied, the comparison uses the same matched rows and reports relative MSE improvement. Constant outcomes have undefined R²; a perfect baseline has undefined relative improvement. These metrics do not replace evaluation design or establish causality.
+
+The cross-platform workflow checks the test suite on Windows and macOS using Python 3.11, in addition to the Linux Python-version matrix.

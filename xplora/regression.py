@@ -15,9 +15,10 @@ def regression_diagnostics(observed, predicted, *, baseline=None):
     if not mask.any():
         raise ValueError("No finite matched observations")
     y, p = a[mask], b[mask]
-    magnitude = max(float(np.max(np.abs(y))), float(np.max(np.abs(p))), 1.)
+    magnitude = max(float(np.max(np.abs(y))), float(np.max(np.abs(p))))
     if baseline is not None:
         magnitude = max(magnitude, float(np.max(np.abs(ref[mask]))))
+    magnitude = magnitude or 1.
     y, p = y/magnitude, p/magnitude
     e = p-y
     mse = float(np.mean(e*e))

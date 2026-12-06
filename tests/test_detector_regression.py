@@ -42,3 +42,11 @@ def test_regression_constant_and_empty():
     assert regression_diagnostics([1.,1.],[1.,2.])["r2"] is None
     with pytest.raises(ValueError, match="No finite"):
         regression_diagnostics([np.nan], [1.])
+
+
+
+def test_regression_tiny_scale():
+    result = regression_diagnostics([1e-200, 2e-200, 3e-200],
+                                    [1e-200, 3e-200, 3e-200])
+    assert result["rmse"]/1e-200 == pytest.approx(np.sqrt(1/3))
+    assert result["r2"] == pytest.approx(.5)
