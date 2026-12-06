@@ -51,3 +51,14 @@ def test_task_forwarded():
     result = xp.eda().to_dict()
     assert result["task"] == "classification"
     assert result["target"]["largest_class_fraction"] == .5
+
+
+def test_integrated_visual_report_and_findings(tmp_path):
+    frame = pd.DataFrame({"value": [1., 2., 3., 4., 100.], "blank": [None]*5})
+    xp = Xplora(frame)
+    report = xp.eda()
+    assert sum(report.to_dict()["fields"]["value"]["histogram"]["counts"]) == 5
+    assert any(f["column"] == "blank" and f["code"] == "all_missing" for f in report.to_dict()["findings"])
+    html = xp.report(tmp_path / "report.html")
+    assert "Suggested checks" in html and "Distribution" in html
+    pd.testing.assert_frame_equal(frame, xp.data)
