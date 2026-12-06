@@ -29,3 +29,19 @@ The source and current datasets are separate copies. Plans are bound to current 
 Exports include a hash-linked event chain and version-scoped dataset fingerprints. verify_record(record) detects inconsistent records, not adversarial rewriting with recomputed hashes. Caller-supplied approval is not authenticated. Treat hashes and metadata as potentially sensitive. Fill values are omitted from the exported record, so replay requires the original approved plan separately. This is a local audit record, not a regulated compliance system.
 
 Preview executes the proposed subset on a disposable copy and returns before/after policy and descriptive distribution comparisons. It is not approval. The default cumulative row loss budget is zero; explicitly set `max_row_loss_fraction` for justified row removal. The budget is measured relative to the original dataset, not the preceding operation. Verification includes distribution comparisons, but a change in a distribution is not itself a pass or failure without a declared acceptance criterion.
+
+## Composable table contracts
+
+Combine AcceptanceRule with ContractRule for required fields, compound uniqueness, cross-column comparisons and foreign keys. For example:
+
+```python
+from xplora import ContractRule, Readiness
+rules = [ContractRule("date-order", "compare", ("start", "end"), operator="le"),
+         ContractRule("key", "unique_key", ("region", "order_id")),
+         ContractRule("catalogue", "foreign_key", ("product_id",),
+                      reference="products", reference_columns=("id",))]
+workflow = Readiness(orders, rules=rules, purpose="Operational reporting",
+                     references={"products": products})
+```
+
+Reference snapshots are copied and fingerprinted. Foreign keys require complete unique reference keys and compatible type families. No implicit string-to-number casts occur. Compound key violations count all rows with repeated complete keys. Missing rows fail by default; nulls="ignore" excludes them from the denominator. Empty or unavailable checks are unassessed. Thresholds are fractions of eligible rows. Evidence hashes from discovery can be attached to Change.evidence; evidence from a different dataset version is rejected. This validates linkage, not the substantive adequacy of a decision. No external reference database is contacted.

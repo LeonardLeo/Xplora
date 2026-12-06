@@ -9,6 +9,7 @@ import pandas as pd
 from ._frame import check_frame, numeric
 from .clean import clean
 from .compare import compare_datasets
+from .contracts import ContractRule,evaluate_contract
 
 
 def _json(value):
@@ -61,16 +62,19 @@ class AcceptanceRule:
             raise TypeError("Rationale must be text")
 
 
-def assess(frame, rules):
+def assess(frame, rules, *, references=None):
     check_frame(frame)
     rules=tuple(rules)
-    if not rules or any(not isinstance(r,AcceptanceRule) for r in rules):
-        raise ValueError("Specify at least one AcceptanceRule")
+    if not rules or any(not isinstance(r,(AcceptanceRule,ContractRule)) for r in rules):
+        raise ValueError("Specify at least one AcceptanceRule or ContractRule")
     if len({r.id for r in rules})!=len(rules):
         raise ValueError("Rule identifiers must be unique")
     rows=len(frame)
     results=[]
     for r in rules:
+        if isinstance(r,ContractRule):
+            results.append(evaluate_contract(frame,r,references))
+            continue
         value=None
         if r.metric=="minimum_rows":
             value=rows
@@ -106,6 +110,7 @@ class Change:
     column: str | None = None
     value: str | int | float | bool | None = None
     addresses: tuple[str,...] = ()
+    evidence: tuple[str,...] = ()
 
     def __post_init__(self):
         if not isinstance(self.id,str) or not self.id.strip() or not isinstance(self.reason,str) or not self.reason.strip():
@@ -124,11 +129,13 @@ class Change:
             raise ValueError("Only fill accepts a value")
         if not isinstance(self.addresses,tuple) or any(not isinstance(v,str) for v in self.addresses):
             raise ValueError("addresses must be a tuple of rule identifiers")
+        if not isinstance(self.evidence,tuple) or any(not isinstance(v,str) for v in self.evidence):
+            raise ValueError("evidence must be a tuple of discovery report hashes")
 
 
 class Readiness:
     """A local, explicit workflow. No operation is approved automatically."""
-    def __init__(self,data,*,rules,purpose,target=None,max_row_loss_fraction=0.):
+    def __init__(self,data,*,rules,purpose,target=None,max_row_loss_fraction=0.,references=None):
         check_frame(data)
         if not isinstance(purpose,str) or not purpose.strip():
             raise ValueError("Declare the intended data use")
@@ -142,13 +149,21 @@ class Readiness:
         self._rules=tuple(rules)
         self._target=target
         self._purpose=purpose
+        self._references={}
+        for name,reference in (references or {}).items():
+            if not isinstance(name,str) or not name.strip():
+                raise ValueError('Reference names must be nonempty strings')
+            check_frame(reference)
+            self._references[name]=reference.copy(deep=True)
+        self._reference_ids={name:_fingerprint(ref) for name,ref in self._references.items()}
         self._source_id=_fingerprint(self._source)
         self._events=[]
         self._changes=()
         self._plan_id=None
         self._discovery_id=None
+        self._evidence={}
         self._verified_id=None
-        initial=assess(self._source,self._rules)
+        initial=assess(self._source,self._rules,references=self._references)
         self._record("initial_assessment",initial)
 
     def _record(self,stage,details):
@@ -170,13 +185,14 @@ class Readiness:
         report=analyse(self._current,**options)
         summary=report.to_dict()
         self._discovery_id=_hash(summary)
+        self._evidence[self._discovery_id]=_fingerprint(self._current)
         self._record("discover",{"dataset":_fingerprint(self._current),"report_hash":self._discovery_id,
                                  "rows":summary["rows"],"columns":summary["columns"],
                                  "findings":summary["findings"],"settings":summary["settings"]})
         return report
 
     def diagnose(self):
-        decision=assess(self._current,self._rules)
+        decision=assess(self._current,self._rules,references=self._references)
         self._record("diagnose",decision)
         return json.loads(_json(decision))
 
@@ -188,12 +204,14 @@ class Readiness:
             raise ValueError("Change identifiers must be unique")
         ids={r.id for r in self._rules}
         for c in changes:
+            if any(self._evidence.get(e)!=_fingerprint(self._current) for e in c.evidence):
+                raise ValueError("Evidence is unknown or belongs to a different dataset version")
             if not set(c.addresses)<=ids:
                 raise ValueError("Change references an unknown acceptance rule")
             if c.column is not None and (c.column not in self._current or c.column==self._target):
                 raise ValueError("Change references missing or protected target column")
         self._changes=changes
-        self._plan_id=_hash({"dataset":_fingerprint(self._current),"changes":[_change_record(c) for c in changes]})
+        self._plan_id=_hash({"dataset":_fingerprint(self._current),"references":self._reference_ids,"changes":[_change_record(c) for c in changes]})
         self._record("decide",{"plan_id":self._plan_id,"changes":[_change_record(c,redact=True) for c in changes]})
         return self._plan_id
 
@@ -226,7 +244,7 @@ class Readiness:
         result={"plan_id":plan_id,"selected_ids":list(selected_ids),"before":before,"after":after,
                 "operations":audit,"row_loss_fraction":loss,"row_loss_limit":self._max_row_loss_fraction,
                 "within_row_loss_limit":loss<=self._max_row_loss_fraction,
-                "policy_before":assess(self._current,self._rules),"policy_after":assess(candidate,self._rules),
+                "policy_before":assess(self._current,self._rules,references=self._references),"policy_after":assess(candidate,self._rules,references=self._references),
                 "comparison":compare_datasets(self._current,candidate)}
         self._record("preview",result)
         return json.loads(_json(result))
@@ -247,8 +265,8 @@ class Readiness:
         return self.data
 
     def verify(self):
-        before=assess(self._source,self._rules)
-        after=assess(self._current,self._rules)
+        before=assess(self._source,self._rules,references=self._references)
+        after=assess(self._current,self._rules,references=self._references)
         current_id=_fingerprint(self._current)
         result={"before":before,"after":after,"source_id":self._source_id,"current_id":current_id,
                 "rows_removed":len(self._source)-len(self._current),
@@ -265,10 +283,10 @@ class Readiness:
         current_id=_fingerprint(self._current)
         record={"format":"xplora-readiness-v1","purpose":self._purpose,"target":self._target,
                 "source_id":self._source_id,"current_id":current_id,
-                "max_row_loss_fraction":self._max_row_loss_fraction,
+                "max_row_loss_fraction":self._max_row_loss_fraction,"reference_ids":self._reference_ids,
                 "verification_current":self._verified_id==current_id,
                 "pending_plan":self._plan_id,
-                "status":assess(self._current,self._rules)["status"] if self._verified_id==current_id and self._plan_id is None else "verification_required",
+                "status":assess(self._current,self._rules,references=self._references)["status"] if self._verified_id==current_id and self._plan_id is None else "verification_required",
                 "events":self._events,
                 "limitations":"Local integrity-linked record; not a signed attestation or proof of identity. Fill values omitted from events. Data fingerprints depend on pandas version and use noncryptographic row hashes. Reports may contain sensitive metadata."}
         record=json.loads(_json(record))
@@ -283,7 +301,7 @@ class Readiness:
 def _change_record(c,redact=False):
     return {"id":c.id,"operation":c.operation,"reason":c.reason,"column":c.column,
             "value":("omitted" if c.operation=="fill" else None) if redact else c.value,
-            "addresses":list(c.addresses)}
+            "addresses":list(c.addresses),"evidence":list(c.evidence)}
 
 
 def verify_record(record):

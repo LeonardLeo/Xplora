@@ -203,3 +203,5 @@ Use `Readiness` to declare a purpose, assess explicit acceptance rules, investig
 See [the readiness workflow](docs/readiness.md). The first implementation covers scalar missingness, nonfinite values, duplicate fractions, distinctness and row-count thresholds. The audit records approvals as supplied by the caller; it does not authenticate people or provide tamper-proof storage. Policy satisfaction is conditional on the declared rules and is not universal data fitness.
 
 Readiness plans support dry-run previews with policy and distribution comparisons. Row removal is prohibited by default through a zero cumulative row-loss budget; set a justified limit explicitly. Approval remains separate from preview.
+
+Readiness also accepts composable `ContractRule` constraints: required fields, compound keys, cross-field comparisons and referential integrity against explicit local reference snapshots. Proposed changes can cite discovery report hashes, which must belong to the current data version. See [readiness guide](docs/readiness.md).
