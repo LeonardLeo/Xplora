@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import numpy as np
 import pandas as pd
+from scipy import sparse
 from ._frame import check_frame
 from .preprocessing import NumericPreprocessor
 
@@ -87,6 +88,43 @@ class MixedPreprocessor:
             result[f"c{j}_missing"] = (encoded == missing_code).astype(np.uint8)
             result[f"c{j}_unknown"] = (encoded == unknown_code).astype(np.uint8)
         return pd.DataFrame(result, index=frame.index.copy())
+
+    def transform_sparse(self, frame, *, max_stored_entries=20_000_000):
+        """Return CSR matrix with the same feature order as transform().
+
+        The index is not part of a SciPy matrix; retain the input index separately.
+        """
+        check_frame(frame)
+        if isinstance(max_stored_entries, bool) or not isinstance(max_stored_entries, int) or max_stored_entries < 1:
+            raise ValueError("max_stored_entries must be positive")
+        rows = len(frame)
+        n_numeric = len(self.numeric.rules) if self.numeric else 0
+        if rows * (n_numeric + len(self.categories)) > max_stored_entries:
+            raise ValueError("Sparse entry budget exceeded")
+        blocks = []
+        if self.numeric:
+            blocks.append(sparse.csr_matrix(self.numeric.transform(frame).to_numpy(dtype=float)))
+        for rule in self.categories:
+            if rule.column not in frame:
+                raise ValueError(f"Missing categorical feature: {rule.column}")
+            codes = {level: i for i, level in enumerate(rule.levels)}
+            missing_code, unknown_code = len(codes), len(codes) + 1
+            tokens = (_token(v) for v in frame[rule.column])
+            encoded = np.fromiter((missing_code if token is None else codes.get(token, unknown_code)
+                                   for token in tokens), dtype=np.int64, count=rows)
+            if self.unknown == "error" and (encoded == unknown_code).any():
+                raise ValueError(f"Unseen category: {rule.column}")
+            blocks.append(sparse.csr_matrix((np.ones(rows, dtype=float), (np.arange(rows), encoded)),
+                                            shape=(rows, len(codes)+2)))
+        return sparse.hstack(blocks, format="csr", dtype=float)
+
+    def feature_names(self):
+        """Return output names in dense and sparse column order."""
+        names = [f"n{i}" for i in range(len(self.numeric.rules))] if self.numeric else []
+        for j, rule in enumerate(self.categories):
+            names.extend(f"c{j}_level{i}" for i in range(len(rule.levels)))
+            names.extend((f"c{j}_missing", f"c{j}_unknown"))
+        return tuple(names)
 
     def parameters(self, *, include_category_values=False):
         """Fitted schema; category values omitted by default."""

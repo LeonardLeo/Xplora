@@ -112,7 +112,7 @@ X_train = plan.transform(train)
 X_test = plan.transform(test)
 ```
 
-Categorical vocabularies are learned on training data only. Missing and unseen categories receive distinct indicator columns, or unseen values can be rejected with `unknown="error"`. String and boolean categories are kept distinct; numeric category codes should be converted explicitly by the caller if appropriate. Encoded names are positional and do not expose the original category labels. The fitted schema is inspectable through `parameters()`; revealing category values is opt-in. The fitted object itself retains its vocabularies, which may contain sensitive data. Output width and cell budgets limit dense one-hot encoding. This is not a sparse encoder.
+Categorical vocabularies are learned on training data only. Missing and unseen categories receive distinct indicator columns, or unseen values can be rejected with `unknown="error"`. String and boolean categories are kept distinct; numeric category codes should be converted explicitly by the caller if appropriate. Encoded names are positional and do not expose the original category labels. The fitted schema is inspectable through `parameters()`; revealing category values is opt-in. The fitted object itself retains its vocabularies, which may contain sensitive data. Output width and cell budgets limit dense one-hot encoding. For sparse output, use `transform_sparse()` instead of the dense `transform()` method.
 
 ### Reuse fitted preprocessing in another process
 
@@ -125,3 +125,24 @@ new_features = restored.transform(new_data)
 ```
 
 The versioned JSON format stores the fitted numeric parameters and categorical vocabularies, including their types and order. It does not execute Python objects when loading. Invalid versions, nonfinite parameters, nonpositive scales, duplicate fields, incompatible targets and malformed category tokens are rejected. Plan size and feature counts are bounded. Export requires explicit opt-in and refuses to overwrite an existing file. Keep these files private: the learned values and category labels can reveal training-data information. Validation does not authenticate an untrusted file, so only use plans whose provenance you trust.
+
+### Sparse encoding and feature expressions
+
+```python
+matrix = plan.transform_sparse(new_data)
+names = plan.feature_names()
+```
+
+The SciPy CSR output has the same ordered features as the dense DataFrame. It stores one active indicator per categorical field per row, with a separate entry budget. A CSR matrix has no pandas index; keep the source index and feature names separately. Numeric inputs may still occupy dense temporary storage.
+
+```python
+from xplora import Feature, derive_features
+
+features, audit = derive_features(
+    data,
+    [Feature("cost_per_item", "ratio", ("cost", "items"))],
+    target="outcome"
+)
+```
+
+Feature expressions support difference, ratio, product and log1p. They return only the new columns and an audit of undefined or missing results. A zero denominator, invalid log domain or nonfinite result becomes missing, not zero. Existing names and declared targets are protected. These are deterministic expressions, not automatic feature selection; fit any subsequent imputation on training data alone.
