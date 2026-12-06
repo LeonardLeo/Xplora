@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from ._frame import check_frame, numeric
 from .clean import clean
-from .quality import ColumnRule, validate
+from .compare import compare_datasets
 
 
 def _json(value):
@@ -128,12 +128,15 @@ class Change:
 
 class Readiness:
     """A local, explicit workflow. No operation is approved automatically."""
-    def __init__(self,data,*,rules,purpose,target=None):
+    def __init__(self,data,*,rules,purpose,target=None,max_row_loss_fraction=0.):
         check_frame(data)
         if not isinstance(purpose,str) or not purpose.strip():
             raise ValueError("Declare the intended data use")
         if target is not None and target not in data:
             raise ValueError("Target column not found")
+        if isinstance(max_row_loss_fraction,bool) or not isinstance(max_row_loss_fraction,(int,float)) or not 0<=max_row_loss_fraction<=1:
+            raise ValueError("max_row_loss_fraction must be in [0,1]")
+        self._max_row_loss_fraction=float(max_row_loss_fraction)
         self._source=data.copy(deep=True)
         self._current=data.copy(deep=True)
         self._rules=tuple(rules)
@@ -194,14 +197,12 @@ class Readiness:
         self._record("decide",{"plan_id":self._plan_id,"changes":[_change_record(c,redact=True) for c in changes]})
         return self._plan_id
 
-    def prepare(self,*,plan_id,approved_ids,approved_by,reason):
+    def _candidate(self,plan_id,approved_ids):
         if not isinstance(plan_id,str) or plan_id!=self._plan_id or not self._changes:
             raise ValueError("Approval must reference the current plan")
         approved_ids=tuple(approved_ids)
         if not approved_ids or len(set(approved_ids))!=len(approved_ids) or not set(approved_ids)<={c.id for c in self._changes}:
             raise ValueError("Approve one or more distinct proposed change identifiers")
-        if not all(isinstance(x,str) and x.strip() for x in (approved_by,reason)):
-            raise ValueError("Record who approved the change and why")
         # Transactional: if any step fails, leave current data and audit unchanged.
         candidate=self._current.copy(deep=True)
         audit=[]
@@ -215,8 +216,30 @@ class Readiness:
             candidate=result.data
             audit.append({"id":c.id,"operation":c.operation,"records":result.audit})
         after=_fingerprint(candidate)
+        loss=(len(self._source)-len(candidate))/len(self._source) if len(self._source) else 0.
+        return candidate,audit,before,after,loss
+
+    def preview(self,*,plan_id,selected_ids):
+        """Dry run; no data changes and no approval implied."""
+        selected_ids=tuple(selected_ids)
+        candidate,audit,before,after,loss=self._candidate(plan_id,selected_ids)
+        result={"plan_id":plan_id,"selected_ids":list(selected_ids),"before":before,"after":after,
+                "operations":audit,"row_loss_fraction":loss,"row_loss_limit":self._max_row_loss_fraction,
+                "within_row_loss_limit":loss<=self._max_row_loss_fraction,
+                "policy_before":assess(self._current,self._rules),"policy_after":assess(candidate,self._rules),
+                "comparison":compare_datasets(self._current,candidate)}
+        self._record("preview",result)
+        return json.loads(_json(result))
+
+    def prepare(self,*,plan_id,approved_ids,approved_by,reason):
+        if not all(isinstance(x,str) and x.strip() for x in (approved_by,reason)):
+            raise ValueError("Record who approved the change and why")
+        approved_ids=tuple(approved_ids)
+        candidate,audit,before,after,loss=self._candidate(plan_id,approved_ids)
+        if loss>self._max_row_loss_fraction:
+            raise ValueError("Proposed changes exceed cumulative row loss limit")
         self._record("prepare",{"plan_id":plan_id,"approved_ids":list(approved_ids),"approved_by":approved_by,
-                                "reason":reason,"before":before,"after":after,"operations":audit})
+                                "reason":reason,"before":before,"after":after,"operations":audit,"cumulative_row_loss_fraction":loss})
         self._current=candidate
         self._changes=()
         self._plan_id=None
@@ -229,6 +252,7 @@ class Readiness:
         current_id=_fingerprint(self._current)
         result={"before":before,"after":after,"source_id":self._source_id,"current_id":current_id,
                 "rows_removed":len(self._source)-len(self._current),
+                "distribution_comparison":compare_datasets(self._source,self._current),
                 "removed_columns":[c for c in self._source if c not in self._current],
                 "added_columns":[c for c in self._current if c not in self._source],
                 "changes_in_missing_fraction":[{"column":c,"before":float(self._source[c].isna().mean()) if len(self._source) else None,
@@ -241,6 +265,7 @@ class Readiness:
         current_id=_fingerprint(self._current)
         record={"format":"xplora-readiness-v1","purpose":self._purpose,"target":self._target,
                 "source_id":self._source_id,"current_id":current_id,
+                "max_row_loss_fraction":self._max_row_loss_fraction,
                 "verification_current":self._verified_id==current_id,
                 "pending_plan":self._plan_id,
                 "status":assess(self._current,self._rules)["status"] if self._verified_id==current_id and self._plan_id is None else "verification_required",

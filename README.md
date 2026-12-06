@@ -8,7 +8,7 @@ Python 3.10 or later is required. Install from this repository while the package
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@f491b2d4a2a39333dee7fa0d268f527338d8a21f"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@2a3821e93afad7f10d97c847d97c0018aa0ce1f5"
 python -m pytest -q
 ```
 
@@ -201,3 +201,5 @@ For the intended handoff to the model workflow, see [Working with Xplora and Bui
 Use `Readiness` to declare a purpose, assess explicit acceptance rules, investigate findings, propose changes, authorise selected operations, verify the resulting data and export a linked audit record. Rules can block or require review; an unassessed blocking rule cannot pass. Changes require a plan identifier, selected operation identifiers, an approver name and a reason. No automatic approval or mutation of the original data occurs.
 
 See [the readiness workflow](docs/readiness.md). The first implementation covers scalar missingness, nonfinite values, duplicate fractions, distinctness and row-count thresholds. The audit records approvals as supplied by the caller; it does not authenticate people or provide tamper-proof storage. Policy satisfaction is conditional on the declared rules and is not universal data fitness.
+
+Readiness plans support dry-run previews with policy and distribution comparisons. Row removal is prohibited by default through a zero cumulative row-loss budget; set a justified limit explicitly. Approval remains separate from preview.

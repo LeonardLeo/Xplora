@@ -44,3 +44,24 @@ def test_protected_target_and_transaction():
         w.prepare(plan_id=plan,approved_ids=["fill","strip"],approved_by="analyst",reason="approved")
     pd.testing.assert_frame_equal(w.data,frame)
     assert w.document()["pending_plan"]==plan
+
+
+
+def test_preview_and_cumulative_row_loss_budget():
+    source=pd.DataFrame({"x":[1,1,2,2,3],"y":[0,0,1,1,0]})
+    w=Readiness(source,purpose="reporting",rules=[AcceptanceRule("dups","duplicate_fraction",0.)])
+    plan=w.propose([Change("deduplicate","drop_duplicates","Confirmed duplicates")])
+    preview=w.preview(plan_id=plan,selected_ids=["deduplicate"])
+    assert preview["row_loss_fraction"]==.4
+    assert not preview["within_row_loss_limit"]
+    assert preview["policy_after"]["status"]=="passed"
+    pd.testing.assert_frame_equal(w.data,source)
+    with pytest.raises(ValueError,match="row loss"):
+        w.prepare(plan_id=plan,approved_ids=["deduplicate"],approved_by="analyst",reason="approved")
+    pd.testing.assert_frame_equal(w.data,source)
+    w=Readiness(source,purpose="reporting",rules=[AcceptanceRule("dups","duplicate_fraction",0.)],max_row_loss_fraction=.4)
+    plan=w.propose([Change("deduplicate","drop_duplicates","Confirmed duplicates")])
+    w.prepare(plan_id=plan,approved_ids=["deduplicate"],approved_by="analyst",reason="approved")
+    assert w.verify()["rows_removed"]==2
+    assert "distribution_comparison" in w.verify()
+    assert verify_record(w.document())

@@ -68,3 +68,11 @@ The zero denominator becomes missing, then receives the training-derived imputat
 - PCATransformer.fit(frame, columns, components=2, target=None, max_training_rows=50000, seed=42): training-only standardised PCA; transform(frame, max_rows=2000000) returns component scores and preserves index.
 - calibrate_detector(detector, validation, alpha=.05): immutable threshold adjustment from separate reference-only calibration scores and audit.
 - evaluate_detector(detector, data, labels): labelled confusion counts, coverage, precision, recall and false-positive rate.
+
+## Readiness
+
+- `Readiness(data, rules=..., purpose=..., target=None, max_row_loss_fraction=0.)`: explicit readiness session.
+- `AcceptanceRule(id, metric, limit, column=None, severity='block', rationale='')`: acceptance criterion.
+- `Change(id, operation, reason, column=None, value=None, addresses=())`: proposed operation.
+- `discover`, `diagnose`, `propose`, `preview`, `prepare`, `verify`, `document`: see [readiness guide](readiness.md).
+- `verify_record(record)`: checks consistency of the exported record, not authenticity.
