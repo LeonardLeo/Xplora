@@ -8,6 +8,15 @@ from .contracts import ContractRule
 from .conditional import ConditionalRule,Condition
 
 
+def _unique_object(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON field")
+        result[key]=value
+    return result
+
+
 def _digest(body):
     return sha256(json.dumps(body,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode()).hexdigest()
 
@@ -106,4 +115,4 @@ class Policy:
             data=stream.read(4_000_001)
         if len(data)>4_000_000:
             raise ValueError("Policy file exceeds size budget")
-        return cls.from_dict(json.loads(data))
+        return cls.from_dict(json.loads(data,object_pairs_hook=_unique_object))

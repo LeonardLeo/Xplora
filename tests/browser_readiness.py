@@ -35,6 +35,10 @@ def main():
             page.keyboard.press("Enter")
             assert page.get_by_role("heading",name="Unresolved priorities").is_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+            assert page.get_by_role("heading",name="Verified transformation impact").is_visible()
+            if width==390:
+                assert page.locator("#rules .scroll").evaluate("(n) => n.scrollWidth > n.clientWidth")
+                assert page.locator("#rules th").first.evaluate("(n) => n.getBoundingClientRect().height < 60")
             assert not external
             page.screenshot(path=str(output/f"readiness-{width}.png"),full_page=True)
             page.add_script_tag(path=os.environ["XPLORA_AXE_JS"])

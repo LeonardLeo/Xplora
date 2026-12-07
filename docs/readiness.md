@@ -75,3 +75,5 @@ Readiness fingerprints encode supported scalar values with explicit type tags an
 ## Independent snapshot verification and operational data
 
 `verify_snapshots(record, source, current, policy=policy, references=...)` verifies the state-aware record, supplied data fingerprints and policy identity, then recomputes both acceptance assessments. This is a separate verification of supplied snapshots, not a full transformation replay or identity authentication. `ContractRule(..., 'sum_equals', ('total','part1','part2'))` checks an exact numeric identity with no floating tolerance; integer operands retain exact Python integer arithmetic. The operational case uses UCI Bike Sharing (Fanaee-T, 2013, DOI 10.24432/C5W894, CC BY 4.0) and assesses complete hourly grid coverage, exact count identities and daily reconciliation; raw data is downloaded from UCI and not committed.
+
+The readiness dashboard formats fraction-based acceptance metrics as percentages, includes verified before/after impacts and readable decision summaries, and keeps wider tables horizontally scrollable on mobile instead of splitting headers into syllables. Policy JSON rejects duplicate object fields.

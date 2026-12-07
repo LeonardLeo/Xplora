@@ -11,10 +11,16 @@ def _text(value):
 def _table(headers,rows):
     if not rows:
         return "<p>No entries.</p>"
-    return ('<div class="scroll" tabindex="0" role="region" aria-label="Scrollable results table"><table><thead><tr>'+
+    return (f'<div class="scroll" tabindex="0" role="region" aria-label="{_text("Table: "+", ".join(headers))}"><table style="min-width:{max(300,len(headers)*110)}px"><thead><tr>'+
             "".join('<th scope="col">'+_text(c)+'</th>' for c in headers)+'</tr></thead><tbody>'+
             "".join('<tr>'+"".join('<td>'+_text(c)+'</td>' for c in row)+'</tr>' for row in rows)+
             '</tbody></table></div>')
+
+
+def _measure(value,metric):
+    if value is None:
+        return "Not assessed"
+    return f"{value:,}" if metric=="minimum_rows" else f"{value:.2%}"
 
 
 def readiness_html(record,path=None):
@@ -30,20 +36,40 @@ def readiness_html(record,path=None):
     status=_text(record["status"].replace("_"," ").upper())
     if assessment is not None:
         priority=prioritise(assessment)
-        rows=[(r["id"],r["metric"],r["severity"],r["observed"],r["limit"],r["outcome"]) for r in assessment["rules"]]
+        rows=[(r["id"],r["metric"].replace("_"," "),r["severity"],_measure(r["observed"],r["metric"]),_measure(r["limit"],r["metric"]),r["outcome"]) for r in assessment["rules"]]
         summary=f'<p>{priority["passed"]} passed · {priority["failed"]} failed · {priority["unassessed"]} unassessed</p>'
         rules=_table(["Rule","Metric","Severity","Observed","Limit","Outcome"],rows)
-        risks=_table(["Rule","Priority","Reason","Next step"],[(r["id"],r["priority"],r["reason"] or r["rationale"],r["next_step"]) for r in priority["issues"]])
+        risks=_table(["Rule","Priority","Reason","Next step"],[(r["id"],r["priority"].replace("_"," "),r["reason"] or r["rationale"] or "Declared rule not satisfied",r["next_step"]) for r in priority["issues"]])
     else:
         summary="<p>Current data has not been verified.</p>"
         rules=risks="<p>Verification required; earlier assessments are not shown as current.</p>"
-    trail=_table(["Sequence","Stage","Event checksum"],[(e["sequence"],e["stage"],e["hash"]) for e in events])
+    if assessment is not None:
+        impact=_table(["Measure","Original","Verified"],[
+            ("Rows",verified["before"]["rows_checked"],verified["after"]["rows_checked"]),
+            ("Policy status",verified["before"]["status"],verified["after"]["status"])])
+        impact+='<h3>Missingness transitions</h3>'+_table(["Field","Original","Verified"],[
+            (x["column"],_measure(x["before"],"missing_fraction"),_measure(x["after"],"missing_fraction"))
+            for x in verified["changes_in_missing_fraction"] if x["before"]!=x["after"]])
+    else:
+        impact="<p>No current verification.</p>"
+    def event_detail(event):
+        d=event["details"]
+        if event["stage"]=="prepare":
+            return f'{len(d["approved_ids"])} operation(s) approved; cumulative row loss {d["cumulative_row_loss_fraction"]:.2%}'
+        if event["stage"]=="decide":
+            return f'{len(d["changes"])} proposed operation(s)'
+        if event["stage"]=="verify":
+            return "Policy "+d["after"]["status"].replace("_"," ")
+        if event["stage"]=="preview":
+            return f'{len(d["selected_ids"])} operation(s) previewed'
+        return "Recorded"
+    trail=_table(["Sequence","Stage","Summary","Event checksum"],[(e["sequence"],e["stage"].replace("_"," "),event_detail(e),e["hash"]) for e in events])
     pending="<p>A proposed change plan remains pending.</p>" if record["pending_plan"] else "<p>No pending change plan.</p>"
     content=f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xplora readiness report</title>
 <style>
-*{{box-sizing:border-box}}body{{margin:0;background:#f2f6f9;color:#18324a;font:15px/1.6 system-ui,sans-serif}}main{{max-width:1050px;margin:auto;padding:28px 18px}}section{{background:white;padding:20px;border:1px solid #dae3eb;border-radius:12px;margin:16px 0}}h1{{font-size:30px}}h2{{font-size:21px}}.status{{font-size:26px;font-weight:700}}.scroll{{overflow:auto;max-width:100%}}table{{width:100%;border-collapse:collapse}}th,td{{text-align:left;border-bottom:1px solid #dae3eb;padding:9px;vertical-align:top;overflow-wrap:anywhere}}th{{background:#edf3f7}}a{{color:#176c82}}:focus-visible{{outline:3px solid #176c82;outline-offset:3px}}p{{overflow-wrap:anywhere}}.mono{{font-family:monospace;overflow-wrap:anywhere}}@media(max-width:520px){{main{{padding:12px}}section{{padding:12px}}}}
-</style></head><body><main><header><h1>Xplora readiness report</h1><p>{_text(record["purpose"])}</p><p class="status">{status}</p>{summary}{pending}<nav aria-label="Report sections"><a href="#rules">Rules</a> · <a href="#priorities">Priorities</a> · <a href="#audit">Audit</a></nav></header>
-<section id="rules"><h2>Verified policy outcomes</h2>{rules}</section><section id="priorities"><h2>Unresolved priorities</h2>{risks}<p>Priority is based on declared rule severity and evidence state, not a quantitative estimate of harm.</p></section><section id="audit"><h2>Decision history</h2>{trail}<p>Record checksum</p><p class="mono">{_text(record["record_hash"])}</p></section><section><h2>Scope and limitations</h2><p>{_text(record["limitations"])}</p><p>Passing the declared rules does not guarantee fitness for every purpose. This report may contain sensitive metadata.</p></section></main></body></html>"""
+*{{box-sizing:border-box}}body{{margin:0;background:#f2f6f9;color:#18324a;font:15px/1.6 system-ui,sans-serif}}main{{max-width:1050px;margin:auto;padding:28px 18px}}section{{background:white;padding:20px;border:1px solid #dae3eb;border-radius:12px;margin:16px 0}}h1{{font-size:clamp(26px,4vw,34px);line-height:1.15;margin:8px 0}}h2{{font-size:21px;margin:0 0 14px}}.status{{font-size:24px;font-weight:700;display:inline-block;padding:8px 14px;border:1px solid #b5c8d5;border-radius:8px;background:#fff}}.status-blocked{{color:#8c2631;background:#fff1f1;border-color:#e2b7bb}}.status-passed{{color:#176346;background:#eef8f1;border-color:#b2d9bf}}.status-review_required,.status-verification_required{{color:#785112;background:#fff8e7;border-color:#e2cd9c}}.scroll-note{{display:none;color:#526779;font-size:13px}}.scroll{{overflow:auto;max-width:100%}}table{{width:100%;border-collapse:collapse;table-layout:auto}}th,td{{text-align:left;border-bottom:1px solid #dae3eb;padding:9px;vertical-align:top;overflow-wrap:anywhere}}th{{background:#edf3f7;white-space:nowrap}}a{{color:#176c82}}:focus-visible{{outline:3px solid #176c82;outline-offset:2px}}p{{overflow-wrap:anywhere}}.mono{{font-family:monospace;overflow-wrap:anywhere}}@media(max-width:520px){{main{{padding:12px}}section{{padding:12px}}.scroll-note{{display:block}}}}
+</style></head><body><main><header><h1>Xplora readiness report</h1><p>{_text(record["purpose"])}</p><p class="status status-{_text(record["status"])}">{status}</p>{summary}{pending}<nav aria-label="Report sections"><a href="#rules">Rules</a> · <a href="#priorities">Priorities</a> · <a href="#impact">Impact</a> · <a href="#audit">Audit</a></nav><p class="scroll-note">Tables scroll horizontally. Focus a table region to scroll using the keyboard.</p></header>
+<section id="rules"><h2>Verified policy outcomes</h2>{rules}</section><section id="priorities"><h2>Unresolved priorities</h2>{risks}<p>Priority is based on declared rule severity and evidence state, not a quantitative estimate of harm.</p></section><section id="impact"><h2>Verified transformation impact</h2>{impact}</section><section id="audit"><h2>Decision history</h2>{trail}<p>Record checksum</p><p class="mono">{_text(record["record_hash"])}</p></section><section><h2>Scope and limitations</h2><p>{_text(record["limitations"])}</p><p>Passing the declared rules does not guarantee fitness for every purpose. This report may contain sensitive metadata.</p></section></main></body></html>"""
     if path is not None:
         with Path(path).open("x",encoding="utf-8") as out:
             out.write(content)

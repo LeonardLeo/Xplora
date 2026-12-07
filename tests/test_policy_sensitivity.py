@@ -37,3 +37,10 @@ def test_sensitivity_does_not_modify_or_authorise():
     with pytest.raises(ValueError,match="Preview"):
         w.prepare(plan_id=plan,approved_ids=["zero"],approved_by="owner",reason="approved")
     pd.testing.assert_frame_equal(w.data,data)
+
+
+def test_policy_duplicate_json_fields_rejected(tmp_path):
+    path=tmp_path/"bad.json"
+    path.write_text('{"name":"first","name":"second"}',encoding="utf-8")
+    with pytest.raises(ValueError,match="Duplicate JSON"):
+        Policy.load(path)

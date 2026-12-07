@@ -12,7 +12,7 @@ def test_priority_and_dashboard(tmp_path):
     assert "Current data has not been verified" in w.to_html()
     w.verify()
     html=w.to_html(tmp_path/"readiness.html")
-    assert "BLOCKED" in html and "blocking_unknown" in html
+    assert "BLOCKED" in html and "blocking unknown" in html
     assert "<script>" not in html and "&lt;script&gt;" in html
     assert "0 passed" in html
     with pytest.raises(FileExistsError):
@@ -33,3 +33,12 @@ def test_dashboard_does_not_show_old_verification_as_current():
     assert "Current data has not been verified" in w.to_html()
     w.verify()
     assert "1 passed" in w.to_html()
+
+
+def test_report_displays_percent_and_verified_impact():
+    w=Readiness(pd.DataFrame({"x":[1.,None]}),purpose="test",rules=[AcceptanceRule("coverage","missing_fraction",.1,"x")])
+    w.verify()
+    html=w.to_html()
+    assert "50.00%" in html and "10.00%" in html
+    assert "Verified transformation impact" in html
+    assert "min-width:660px" in html
