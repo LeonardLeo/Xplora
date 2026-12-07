@@ -87,6 +87,17 @@ def readiness_interactive_html(record,path=None):
     if record["verification_current"] and last:
         p=prioritise(last["after"])
         metrics += [{"label":"Rules passed","value":p["passed"]},{"label":"Failed","value":p["failed"]},{"label":"Unassessed","value":p["unassessed"]}]
+    overview=[]
+    if record["verification_current"] and last:
+        count=p["rules_total"]
+        overview.append({"title":"Verified policy outcomes","description":"Last verification of the current dataset. Overall status also accounts for pending plans.",
+                         "rows":[{"label":k.title(),"value":str(p[k]),"fraction":p[k]/count if count else 0} for k in ("passed","failed","unassessed")],
+                         "panel":"rules"})
+        overview.append({"title":"Unresolved priorities","description":"Ordered by declared severity and evidence state.",
+                         "rows":[{"label":r["id"],"value":r["priority"].replace("_"," ")} for r in p["issues"][:5]],
+                         "panel":"priorities"})
+    else:
+        overview.append({"title":"Verification required","description":"No current verification is available. Review and verify the current data before relying on rule outcomes.","rows":[],"panel":"rules"})
     # Separate historical evidence and decisions from current verification.
     evidence=[]
     proposals=[]
@@ -115,7 +126,7 @@ def readiness_interactive_html(record,path=None):
         {"id":"approvals","label":"Recorded approvals","columns":["Event","Approved operations","Recorded approver","Reason","Cumulative row loss"],"rows":approvals},
     ]
     content=render_workspace(static,title="Xplora · Readiness",subtitle=record["purpose"],metrics=metrics,summary=record,
-                             extra_panels=extras)
+                             extra_panels=extras,overview=overview)
     if path is not None:
         with Path(path).open("x",encoding="utf-8") as out:
             out.write(content)

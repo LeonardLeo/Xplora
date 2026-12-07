@@ -81,3 +81,5 @@ The readiness dashboard formats fraction-based acceptance metrics as percentages
 ## Interactive reporting workspace
 
 `workflow.to_interactive_html(path)` exports a self-contained workspace using the installed matching EDA engine. The existing static `to_html()` remains the default while this new interface undergoes acceptance testing. The interactive report separates verified current outcomes from historical evidence, proposals, treatment previews and recorded approvals. Tables paginate and search across the computed results, with mobile cards and configurable column visibility. Full JSON export preserves the original serialised record. Approvals are historical records, not interactive authorisation controls, and the report cannot modify the dataset or approval state.
+
+The interactive overview presents verified rule counts and the first five policy priorities. Navigation retains report-local investigation controls; no browser storage or external service is used. Pending plans still prevent a readiness decision from being treated as final.

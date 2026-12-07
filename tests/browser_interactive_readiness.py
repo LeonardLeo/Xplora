@@ -26,6 +26,7 @@ def main():
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.on("request",lambda r:external.append(r.url) if r.url.startswith(("http:","https:")) else None)
             page.goto(path.resolve().as_uri())
+            assert page.get_by_role("heading",name="Verified policy outcomes",exact=True).is_visible()
             page.screenshot(path=str(out/f"overview-{width}.png"))
             def nav(name):
                 if width<=760:page.locator(".mobile-nav select").select_option(label=name)
@@ -37,6 +38,9 @@ def main():
             assert page.locator(".result-card" if width<=760 else "tbody tr").count()==1
             assert "coverage-199" in page.locator(".table-frame").inner_text()
             if width<=760:assert "Outcome" in page.locator(".result-card").inner_text()
+            nav("Unresolved priorities")
+            nav("Verified policy outcomes")
+            assert page.get_by_role("searchbox").input_value()=="coverage-199"
             nav("Unresolved priorities")
             page.screenshot(path=str(out/f"priorities-{width}.png"))
             nav("Decision history")

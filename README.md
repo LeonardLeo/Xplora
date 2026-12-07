@@ -10,7 +10,7 @@ Python 3.10–3.12 is currently tested. From a checkout of the development branc
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@eacf54e6f977d9a35e678dbb39db393b1bb5ed14"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@5d75f7371a3f6258fc64d92cf367c651c04cf7e0"
 python -m pytest -q
 ```
 
