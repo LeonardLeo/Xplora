@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[test]'
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@81df12c271cb2505056777bf564b520cf218b3b3"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@04e71d3adf35b6b4d6d6042a7a651ae9ba9dbbb8"
       - run: python -m pytest -q
       - name: Real dataset integration
         if: matrix.python == '3.11'
@@ -27,6 +27,18 @@ jobs:
           python benchmarks/real_data.py
           python benchmarks/reference_checks.py
           python benchmarks/readiness_case.py
+      - name: Readiness browser checks
+        if: matrix.python == '3.11'
+        run: |
+          python -m pip install 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          npm install --prefix /tmp/xplora-axe axe-core@4.10.3
+          XPLORA_AXE_JS=/tmp/xplora-axe/node_modules/axe-core/axe.min.js python tests/browser_readiness.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.11' && always()
+        with:
+          name: readiness-browser-results
+          path: results/readiness-browser/
       - name: Build and check distributions
         if: matrix.python == '3.11'
         run: |
@@ -34,7 +46,7 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
           python -m venv /tmp/xplora-package-check
-          python -m pip wheel --no-deps 'git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@81df12c271cb2505056777bf564b520cf218b3b3' --wheel-dir /tmp/xplora-eda-wheel
+          python -m pip wheel --no-deps 'git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@04e71d3adf35b6b4d6d6042a7a651ae9ba9dbbb8' --wheel-dir /tmp/xplora-eda-wheel
           /tmp/xplora-package-check/bin/python -m pip install dist/*.whl /tmp/xplora-eda-wheel/*.whl
           /tmp/xplora-package-check/bin/python -m pip check
           cd /tmp

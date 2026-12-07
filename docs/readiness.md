@@ -61,3 +61,5 @@ Run `python benchmarks/readiness_case.py` after installing the development depen
 ## Priorities and readiness report
 
 `workflow.priorities()` lists unresolved rules in policy order: blocking failures, blocking unknowns, review failures, review unknowns. It never compares numeric deviations across unrelated metrics or claims a probability of harm. `workflow.to_html(path)` exports an escaped offline summary of the current verified outcomes, pending-plan state and checksum-linked event history. `readiness_html(record, path)` checks the record first. Reports do not include raw data or full change plans; they can still reveal sensitive metadata. A pending plan or stale verification remains explicitly labelled. Exports refuse overwrite. Automated unit checks do not replace a manual visual/accessibility audit.
+
+The readiness browser workflow checks the generated dashboard at desktop and mobile widths, keyboard navigation, overflow, external network requests and automated axe-core WCAG A/AA rules. It saves screenshots and machine-readable accessibility findings. Manual review remains required.

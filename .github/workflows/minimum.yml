@@ -15,6 +15,6 @@ jobs:
           python-version: '3.10'
       - run: python -m pip install numpy==1.26.4 pandas==2.2.0 scipy==1.11.4
       - run: python -m pip install -e '.[test]'
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@81df12c271cb2505056777bf564b520cf218b3b3"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@04e71d3adf35b6b4d6d6042a7a651ae9ba9dbbb8"
       - run: python -m pip check
       - run: python -m pytest -q
