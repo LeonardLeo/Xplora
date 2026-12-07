@@ -211,6 +211,10 @@ class Readiness:
     def priorities(self):
         return prioritise(assess(self._current,self._rules,references=self._references))
 
+    def to_interactive_html(self,path=None):
+        from .readiness_report import readiness_interactive_html
+        return readiness_interactive_html(self.document(),path)
+
     def to_html(self,path=None):
         from .readiness_report import readiness_html
         return readiness_html(self.document(),path)

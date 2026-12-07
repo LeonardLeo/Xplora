@@ -10,7 +10,7 @@ Python 3.10–3.12 is currently tested. From a checkout of the development branc
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@eaf087faf71d4941f72ab770685eb1419a941fc4"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@24c238e17802417ee8951744cc0f3be538ab52e2"
 python -m pytest -q
 ```
 
@@ -118,3 +118,5 @@ Source: Fanaee-T, H. (2013). Bike Sharing [Dataset]. UCI Machine Learning Reposi
 - [Unreleased changelog](CHANGELOG.md)
 
 Xplora is a local, in-memory library. Reports, plans and fingerprints can contain or reveal sensitive information. Integrity checks are not cryptographic signatures, authenticated approval or a full transformation replay. Passing a policy does not establish fitness for every use. Public release and licence selection require maintainer approval.
+
+Interactive readiness (development): `workflow.to_interactive_html('readiness-workspace.html')` uses the same offline workspace engine as EDA. Install the matching EDA development revision. The existing `to_html()` remains a static export; the new interface is opt-in while being verified.

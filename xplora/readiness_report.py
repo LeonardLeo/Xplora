@@ -74,3 +74,21 @@ def readiness_html(record,path=None):
         with Path(path).open("x",encoding="utf-8") as out:
             out.write(content)
     return content
+
+
+def readiness_interactive_html(record,path=None):
+    """Export the verified readiness report using the shared EDA workspace."""
+    static=readiness_html(record)
+    from xplora_eda.interactive import render_workspace
+    last=next((e["details"] for e in reversed(record["events"]) if e["stage"]=="verify"),None)
+    metrics=[{"label":"Current status","value":record["status"].replace("_"," ").title()},
+             {"label":"Decision events","value":len(record["events"])},
+             {"label":"Pending plan","value":"Yes" if record["pending_plan"] else "No"}]
+    if record["verification_current"] and last:
+        p=prioritise(last["after"])
+        metrics += [{"label":"Rules passed","value":p["passed"]},{"label":"Failed","value":p["failed"]},{"label":"Unassessed","value":p["unassessed"]}]
+    content=render_workspace(static,title="Xplora · Readiness",subtitle=record["purpose"],metrics=metrics,summary=record)
+    if path is not None:
+        with Path(path).open("x",encoding="utf-8") as out:
+            out.write(content)
+    return content
