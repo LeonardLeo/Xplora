@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[test]'
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@5d75f7371a3f6258fc64d92cf367c651c04cf7e0"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@889877f17ebc2f53720a5ed4ba4014a88bc955cb"
       - run: python -m pytest -q
       - name: Real dataset integration
         if: matrix.python == '3.11'
@@ -47,7 +47,7 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
           python -m venv /tmp/xplora-package-check
-          python -m pip wheel --no-deps 'git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@5d75f7371a3f6258fc64d92cf367c651c04cf7e0' --wheel-dir /tmp/xplora-eda-wheel
+          python -m pip wheel --no-deps 'git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@889877f17ebc2f53720a5ed4ba4014a88bc955cb' --wheel-dir /tmp/xplora-eda-wheel
           /tmp/xplora-package-check/bin/python -m pip install dist/*.whl /tmp/xplora-eda-wheel/*.whl
           /tmp/xplora-package-check/bin/python -m pip check
           cd /tmp
