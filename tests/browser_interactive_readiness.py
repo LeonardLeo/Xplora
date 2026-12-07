@@ -13,6 +13,10 @@ def main():
         w.diagnose()
     w.verify()
     path=out/"readiness.html";w.to_interactive_html(path)
+    long=Policy("history","1","Long audit fixture",(AcceptanceRule("rows","minimum_rows",1),)).start(pd.DataFrame({"x":[1]}))
+    for _ in range(9998):long.diagnose()
+    long.verify()
+    long_path=out/"long-history.html";long.to_interactive_html(long_path)
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True)
         for width,height in [(1440,900),(390,844),(320,740)]:
@@ -26,21 +30,31 @@ def main():
                 if width<=760:page.locator(".mobile-nav select").select_option(label=name)
                 else:page.locator(".sidebar").get_by_role("button",name=name,exact=True).click()
             nav("Verified policy outcomes")
-            assert page.locator("tbody tr").count()==10
+            assert page.locator(".result-card" if width<=760 else "tbody tr").count()==(5 if width<=760 else 10)
             page.screenshot(path=str(out/f"rules-{width}.png"))
             page.get_by_role("searchbox").fill("coverage-199")
-            assert page.locator("tbody tr").count()==1
-            assert "coverage-199" in page.locator("tbody").inner_text()
+            assert page.locator(".result-card" if width<=760 else "tbody tr").count()==1
+            assert "coverage-199" in page.locator(".table-frame").inner_text()
+            if width<=760:assert "Outcome" in page.locator(".result-card").inner_text()
             nav("Unresolved priorities")
             page.screenshot(path=str(out/f"priorities-{width}.png"))
             nav("Decision history")
             assert page.locator("tbody tr").count()==10
             page.get_by_role("button",name="Next",exact=True).click()
-            assert page.locator("tbody tr").count()==4
+            assert page.locator(".result-card" if width<=760 else "tbody tr").count()==(5 if width<=760 else 4)
             page.screenshot(path=str(out/f"history-{width}.png"))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
             assert not errors and not external,(errors,external)
             page.close()
+        page=browser.new_page(viewport={"width":1440,"height":900})
+        page.goto(long_path.resolve().as_uri())
+        page.locator(".sidebar").get_by_role("button",name="Decision history",exact=True).click()
+        assert page.locator("tbody tr").count()==10
+        assert "10,000" in page.locator(".pager .range").inner_text()
+        page.get_by_role("button",name="Last",exact=True).click()
+        assert "9,991–10,000" in page.locator(".pager .range").inner_text()
+        page.screenshot(path=str(out/"history-10000.png"))
+        page.close()
         browser.close()
     print("Readiness workspace browser checks passed")
 if __name__=="__main__":main()

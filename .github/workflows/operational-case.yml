@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install .
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@24c238e17802417ee8951744cc0f3be538ab52e2"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@ff40b308867813f592db45c86b09b48f84f935a8"
       - run: python benchmarks/bikeshare_case.py
       - uses: actions/upload-artifact@v4
         if: always()
