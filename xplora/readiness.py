@@ -195,7 +195,7 @@ class Readiness:
         self._evidence[self._discovery_id]=_fingerprint(self._current)
         self._record("discover",{"dataset":_fingerprint(self._current),"report_hash":self._discovery_id,
                                  "rows":summary["rows"],"columns":summary["columns"],
-                                 "findings":summary["findings"],"settings":summary["settings"]})
+                                 "findings":summary["findings"],"investigation_findings":summary.get("investigation_findings"),"settings":summary["settings"]})
         return report
 
     @property

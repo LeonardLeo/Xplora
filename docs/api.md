@@ -78,3 +78,13 @@ The zero denominator becomes missing, then receives the training-derived imputat
 - `verify_record(record)`: checks consistency of the exported record, not authenticity.
 
 `ContractRule` adds required-field, compound-key, cross-column and foreign-key constraints. `Readiness` accepts `references` and `require_preview`; `evidence_id`, `export_plan`, `restore_plan` and `discard_plan` support version-bound proposals. See the readiness guide for exact semantics and limitations.
+
+## Versioned policies, reconciliation and verification
+
+- `Policy(name, version, purpose, rules, max_row_loss_fraction=0., require_preview=True)`: reusable policy; `save`, `load`, `to_dict`, `from_dict` and `start` support local validated definitions.
+- `Condition(column, operator, value=None)` and `ConditionalRule(id, conditions, rule, severity='block', rationale='', match='all')`: three-valued conditional contract scope.
+- `ContractRule` also supports `sum_equals`: result column followed by 2–19 numeric operands, exact equality without tolerance.
+- `reconcile(reference, current, keys=..., fields=..., max_rows=500000)`: exact key and field reconciliation with coverage and missingness transitions.
+- `workflow.compare_previews(plan_id=..., alternatives=...)`: independent treatment comparisons, not authorisation.
+- `workflow.priorities()` and `workflow.to_html(path=None)`: policy-based priorities and verified readiness report.
+- `dataset_fingerprint(frame)`, `verify_record(record)`, `verify_snapshots(record, source, current, policy=..., references=None)`: typed snapshot identity, state-linked record checks and recomputed policy outcomes. These do not authenticate approvals.

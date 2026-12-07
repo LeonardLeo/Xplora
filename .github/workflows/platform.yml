@@ -18,5 +18,5 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -e '.[test]'
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@0d852e0a0165d205638cf989eaa7e55f40c1b665"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@eaf087faf71d4941f72ab770685eb1419a941fc4"
       - run: python -m pytest -q
