@@ -8,7 +8,7 @@ Python 3.10 or later is required. Install from this repository while the package
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@04e71d3adf35b6b4d6d6042a7a651ae9ba9dbbb8"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@0d852e0a0165d205638cf989eaa7e55f40c1b665"
 python -m pytest -q
 ```
 

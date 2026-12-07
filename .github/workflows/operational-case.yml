@@ -1,0 +1,24 @@
+name: Operational data case
+on:
+  push:
+    branches: [main, portfolio/xplora-foundation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bikeshare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install .
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@0d852e0a0165d205638cf989eaa7e55f40c1b665"
+      - run: python benchmarks/bikeshare_case.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bikeshare-readiness-case
+          path: results/bikeshare/

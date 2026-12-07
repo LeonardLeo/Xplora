@@ -29,7 +29,7 @@ class ContractRule:
         _columns(self.columns)
         if not isinstance(self.id,str) or not self.id.strip() or not isinstance(self.rationale,str):
             raise ValueError("Contract rule requires an identifier and text rationale")
-        if self.kind not in ("required","unique_key","compare","foreign_key"):
+        if self.kind not in ("required","unique_key","compare","foreign_key","sum_equals"):
             raise ValueError("Unknown contract kind")
         if self.severity not in ("block","review") or self.nulls not in ("fail","ignore"):
             raise ValueError("Invalid severity or null policy")
@@ -37,6 +37,8 @@ class ContractRule:
             raise ValueError("Violation fraction limit must be in [0,1]")
         if self.kind=="required" and self.nulls!="fail":
             raise ValueError("Required columns cannot ignore missing values")
+        if self.kind=="sum_equals" and not 3<=len(self.columns)<=20:
+            raise ValueError("Sum identity requires result and 2–19 operand columns")
         if self.kind=="compare":
             if len(self.columns)!=2 or self.operator not in ("le","lt","ge","gt","eq","ne"):
                 raise ValueError("Comparison requires two columns and a supported operator")
@@ -96,6 +98,14 @@ def evaluate_contract(frame,rule,references=None):
         # Every row sharing a complete duplicated key is a violation.
         keys=frame.loc[present,list(rule.columns)]
         violations+=int(keys.duplicated(keep=False).sum())
+    elif rule.kind=="sum_equals":
+        if any(not numeric(frame[c]) for c in rule.columns):
+            return unavailable("sum_identity_requires_numeric_columns")
+        for row in _key_rows(frame,rule.columns,present):
+            # Convert numpy integers to unbounded Python integers before summing.
+            values=[int(v) if isinstance(v,(int,np.integer)) else float(v) for v in row]
+            if any(not math.isfinite(v) for v in values) or sum(values[1:])!=values[0]:
+                violations+=1
     elif rule.kind=="compare":
         a,b=(frame[c] for c in rule.columns)
         fa,fb=_type_family(a),_type_family(b)
