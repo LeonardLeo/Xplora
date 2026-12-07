@@ -211,3 +211,5 @@ Optional mandatory-preview enforcement binds approval to the exact subset of ope
 Conditional business rules support explicit all/any predicates and fail-closed unknown scope. Key-based reconciliation distinguishes added and removed records, value changes, missingness transitions and unassessed nonfinite comparisons.
 
 `workflow.priorities()` separates blocking failures, blocking unknowns and review concerns without an arbitrary quality score. `workflow.to_html()` exports the current verified policy outcomes and linked decision history as an offline readiness dashboard.
+
+Versioned reusable `Policy` definitions bind named organisational rules and safeguards to readiness sessions. Comparative previews examine alternative treatments independently without selecting or authorising a treatment.

@@ -20,6 +20,7 @@ from .conditional import Condition, ConditionalRule, evaluate_conditional
 from .reconcile import reconcile
 from .risk import prioritise
 from .readiness_report import readiness_html
+from .policy import Policy
 
 __all__ = ["Xplora", "ColumnRule", "validate", "CleaningResult", "clean",
-           "compare_means", "compare_proportions", "adjust_pvalues", "compare_paired", "compare_ranks", "compare_datasets", "inspect_features", "missingness_chart", "NumericPreprocessor", "MixedPreprocessor", "save_plan", "load_plan", "Feature", "derive_features", "DistanceDetector", "regression_diagnostics", "PCATransformer", "calibrate_detector", "evaluate_detector", "Readiness", "AcceptanceRule", "Change", "assess", "verify_record", "ContractRule", "evaluate_contract", "Condition", "ConditionalRule", "evaluate_conditional", "reconcile", "prioritise", "readiness_html"]
+           "compare_means", "compare_proportions", "adjust_pvalues", "compare_paired", "compare_ranks", "compare_datasets", "inspect_features", "missingness_chart", "NumericPreprocessor", "MixedPreprocessor", "save_plan", "load_plan", "Feature", "derive_features", "DistanceDetector", "regression_diagnostics", "PCATransformer", "calibrate_detector", "evaluate_detector", "Readiness", "AcceptanceRule", "Change", "assess", "verify_record", "ContractRule", "evaluate_contract", "Condition", "ConditionalRule", "evaluate_conditional", "reconcile", "prioritise", "readiness_html", "Policy"]

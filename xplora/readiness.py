@@ -140,7 +140,7 @@ class Change:
 
 class Readiness:
     """A local, explicit workflow. No operation is approved automatically."""
-    def __init__(self,data,*,rules,purpose,target=None,max_row_loss_fraction=0.,references=None, require_preview=False):
+    def __init__(self,data,*,rules,purpose,target=None,max_row_loss_fraction=0.,references=None, require_preview=False,policy_definition_id=None):
         check_frame(data)
         if not isinstance(purpose,str) or not purpose.strip():
             raise ValueError("Declare the intended data use")
@@ -150,6 +150,9 @@ class Readiness:
             raise ValueError("max_row_loss_fraction must be in [0,1]")
         if type(require_preview) is not bool:
             raise ValueError('require_preview must be boolean')
+        if policy_definition_id is not None and (not isinstance(policy_definition_id,str) or len(policy_definition_id)!=64 or any(c not in '0123456789abcdef' for c in policy_definition_id)):
+            raise ValueError('Invalid policy definition checksum')
+        self._policy_definition_id=policy_definition_id
         self._require_preview=require_preview
         self._previewed=set()
         self._max_row_loss_fraction=float(max_row_loss_fraction)
@@ -175,7 +178,7 @@ class Readiness:
         initial=assess(self._source,self._rules,references=self._references)
         self._policy_id=_hash({'purpose':purpose,'target':target,'rules':[asdict(r) for r in self._rules],
                                'max_row_loss_fraction':self._max_row_loss_fraction,'require_preview':require_preview,
-                               'references':self._reference_ids})
+                               'references':self._reference_ids,'policy_definition_id':policy_definition_id})
         self._record("initial_assessment",initial)
 
     def _record(self,stage,details):
@@ -330,6 +333,28 @@ class Readiness:
         self._previewed.add((plan_id,frozenset(selected_ids)))
         return json.loads(_json(result))
 
+    def compare_previews(self,*,plan_id,alternatives):
+        """Evaluate named subsets independently against the same current data."""
+        if not isinstance(alternatives,dict) or not 1<=len(alternatives)<=20:
+            raise ValueError("Supply 1–20 named alternatives")
+        if any(not isinstance(k,str) or not k.strip() for k in alternatives):
+            raise ValueError("Alternative names must be nonempty strings")
+        # Compute all candidates before recording anything; no partial audit on failure.
+        results=[]
+        for name,ids in alternatives.items():
+            if isinstance(ids,str):
+                raise ValueError("Supply sequences of change identifiers")
+            ids=tuple(ids)
+            candidate,audit,before,after,loss=self._candidate(plan_id,ids)
+            assessment=assess(candidate,self._rules,references=self._references)
+            results.append({"name":name,"selected_ids":list(ids),"before":before,"after":after,
+                            "row_loss_fraction":loss,"within_row_loss_limit":loss<=self._max_row_loss_fraction,
+                            "policy_after":assessment,"comparison":compare_datasets(self._current,candidate),"operations":audit})
+        result={"plan_id":plan_id,"alternatives":results,"interpretation":"Independent previews, not approval. No alternative is automatically selected."}
+        self._record("compare_previews",result)
+        # A comparison is not the exact-subset preview required for approval.
+        return json.loads(_json(result))
+
     def prepare(self,*,plan_id,approved_ids,approved_by,reason):
         if not all(isinstance(x,str) and x.strip() for x in (approved_by,reason)):
             raise ValueError("Record who approved the change and why")
@@ -368,7 +393,7 @@ class Readiness:
         record={"format":"xplora-readiness-v1","purpose":self._purpose,"target":self._target,
                 "source_id":self._source_id,"current_id":current_id,
                 "max_row_loss_fraction":self._max_row_loss_fraction,"reference_ids":self._reference_ids,
-                "policy_id":self._policy_id,"require_preview":self._require_preview,
+                "policy_id":self._policy_id,"policy_definition_id":self._policy_definition_id,"require_preview":self._require_preview,
                 "verification_current":self._verified_id==current_id,
                 "pending_plan":self._plan_id,
                 "status":assess(self._current,self._rules,references=self._references)["status"] if self._verified_id==current_id and self._plan_id is None else "verification_required",
