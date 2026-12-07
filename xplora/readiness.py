@@ -11,6 +11,7 @@ from .clean import clean
 from .compare import compare_datasets
 from .contracts import ContractRule,evaluate_contract
 from .conditional import ConditionalRule,evaluate_conditional
+from .risk import prioritise
 
 
 def _json(value):
@@ -211,6 +212,13 @@ class Readiness:
         decision=assess(self._current,self._rules,references=self._references)
         self._record("diagnose",decision)
         return json.loads(_json(decision))
+
+    def priorities(self):
+        return prioritise(assess(self._current,self._rules,references=self._references))
+
+    def to_html(self,path=None):
+        from .readiness_report import readiness_html
+        return readiness_html(self.document(),path)
 
     def propose(self,changes):
         changes=tuple(changes)
