@@ -15,9 +15,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -e '.[test]' playwright
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@ff40b308867813f592db45c86b09b48f84f935a8"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@4ecacb659bddfbc85820a64b43dca3c4df2d65d4"
       - run: python -m playwright install --with-deps chromium
-      - run: python tests/browser_interactive_readiness.py
+      - run: npm install --prefix /tmp/xplora-axe axe-core@4.10.3
+      - run: XPLORA_AXE_JS=/tmp/xplora-axe/node_modules/axe-core/axe.min.js python tests/browser_interactive_readiness.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

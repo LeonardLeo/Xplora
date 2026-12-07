@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import os
 import pandas as pd
 from playwright.sync_api import sync_playwright
 from xplora import Policy,AcceptanceRule
@@ -39,11 +40,18 @@ def main():
             nav("Unresolved priorities")
             page.screenshot(path=str(out/f"priorities-{width}.png"))
             nav("Decision history")
-            assert page.locator("tbody tr").count()==10
+            assert page.locator(".result-card" if width<=760 else "tbody tr").count()==(5 if width<=760 else 10)
             page.get_by_role("button",name="Next",exact=True).click()
             assert page.locator(".result-card" if width<=760 else "tbody tr").count()==(5 if width<=760 else 4)
             page.screenshot(path=str(out/f"history-{width}.png"))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+            if os.environ.get("XPLORA_AXE_JS"):
+                page.evaluate(Path(os.environ["XPLORA_AXE_JS"]).read_text(encoding="utf-8"))
+                audit=page.evaluate("async () => await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})")
+                violations=[{"id":v["id"],"impact":v["impact"]} for v in audit["violations"]]
+                (out/f"accessibility-{width}.json").write_text(json.dumps(violations,indent=2),encoding="utf-8")
+                print(f"Interactive readiness accessibility {width}: {violations}")
+                assert not violations,violations
             assert not errors and not external,(errors,external)
             page.close()
         page=browser.new_page(viewport={"width":1440,"height":900})

@@ -87,7 +87,35 @@ def readiness_interactive_html(record,path=None):
     if record["verification_current"] and last:
         p=prioritise(last["after"])
         metrics += [{"label":"Rules passed","value":p["passed"]},{"label":"Failed","value":p["failed"]},{"label":"Unassessed","value":p["unassessed"]}]
-    content=render_workspace(static,title="Xplora · Readiness",subtitle=record["purpose"],metrics=metrics,summary=record)
+    # Separate historical evidence and decisions from current verification.
+    evidence=[]
+    proposals=[]
+    treatments=[]
+    approvals=[]
+    for event in record["events"]:
+        d=event["details"]
+        seq=str(event["sequence"])
+        if event["stage"]=="discover":
+            for f in (d.get("investigation_findings") or {}).get("findings",[]):
+                evidence.append([seq,f["code"].replace("_"," "),", ".join(f["columns"]),f["evidence_path"],f["recommendation"]])
+        elif event["stage"]=="decide":
+            for c in d["changes"]:
+                proposals.append([seq,c["id"],c["operation"],str(c.get("column") or "Row operation"),c["reason"],", ".join(c["addresses"]),", ".join(c["evidence"])])
+        elif event["stage"] in ("preview","compare_previews"):
+            items=[d] if event["stage"]=="preview" else d["alternatives"]
+            for item in items:
+                treatments.append([seq,str(item.get("name","Exact-subset preview")),", ".join(item["selected_ids"]),
+                                   f'{item["row_loss_fraction"]:.2%}',item["policy_after"]["status"]])
+        elif event["stage"]=="prepare":
+            approvals.append([seq,", ".join(d["approved_ids"]),d["approved_by"],d["reason"],f'{d["cumulative_row_loss_fraction"]:.2%}'])
+    extras=[
+        {"id":"evidence","label":"Historical investigation evidence","columns":["Event","Finding","Fields","Evidence path","Suggested investigation"],"rows":evidence},
+        {"id":"proposals","label":"Change proposals","columns":["Event","Operation ID","Operation","Field","Reason","Rules addressed","Evidence hashes"],"rows":proposals},
+        {"id":"treatments","label":"Treatment previews","columns":["Event","Alternative","Selected operations","Row loss","Preview policy outcome"],"rows":treatments},
+        {"id":"approvals","label":"Recorded approvals","columns":["Event","Approved operations","Recorded approver","Reason","Cumulative row loss"],"rows":approvals},
+    ]
+    content=render_workspace(static,title="Xplora · Readiness",subtitle=record["purpose"],metrics=metrics,summary=record,
+                             extra_panels=extras)
     if path is not None:
         with Path(path).open("x",encoding="utf-8") as out:
             out.write(content)
