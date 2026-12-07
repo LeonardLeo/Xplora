@@ -10,6 +10,7 @@ from ._frame import check_frame, numeric
 from .clean import clean
 from .compare import compare_datasets
 from .contracts import ContractRule,evaluate_contract
+from .conditional import ConditionalRule,evaluate_conditional
 
 
 def _json(value):
@@ -65,13 +66,16 @@ class AcceptanceRule:
 def assess(frame, rules, *, references=None):
     check_frame(frame)
     rules=tuple(rules)
-    if not rules or any(not isinstance(r,(AcceptanceRule,ContractRule)) for r in rules):
-        raise ValueError("Specify at least one AcceptanceRule or ContractRule")
+    if not rules or any(not isinstance(r,(AcceptanceRule,ContractRule,ConditionalRule)) for r in rules):
+        raise ValueError("Specify at least one readiness rule")
     if len({r.id for r in rules})!=len(rules):
         raise ValueError("Rule identifiers must be unique")
     rows=len(frame)
     results=[]
     for r in rules:
+        if isinstance(r,ConditionalRule):
+            results.append(evaluate_conditional(frame,r,references))
+            continue
         if isinstance(r,ContractRule):
             results.append(evaluate_contract(frame,r,references))
             continue

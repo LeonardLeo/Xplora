@@ -53,3 +53,7 @@ Set `require_preview=True` to require a dry run of the exact selected operation 
 ## Controlled real-data case
 
 Run `python benchmarks/readiness_case.py` after installing the development dependencies and scikit-learn. The bundled Wine dataset is used with deliberately injected missingness and one repeated record. The workflow authorises only deduplication, verifies that the reference/key constraints pass, and leaves the overall dataset blocked because the required measurement remains missing. This is a controlled test of the decision workflow, not a real source-system incident or a claim about the Wine dataset's original quality.
+
+## Conditional rules and dataset reconciliation
+
+`ConditionalRule` applies a `ContractRule` only to rows matching explicit `Condition` predicates (all or any). Missing/nonfinite predicate inputs produce unknown scope, except explicit presence checks. Three-valued logic excludes known false conjunctions even if another predicate is unknown. Unknown scope or no applicable rows is unassessed, not passed. A known failure remains a failure even if additional scope is unknown. `reconcile(reference, current, keys=(...), fields=(...))` compares complete unique keys, added/removed keys and exact field transitions on matched rows. Numeric nonfinite comparisons are unassessed. No identifiers or row values are exported; there is no fuzzy matching or numeric tolerance.

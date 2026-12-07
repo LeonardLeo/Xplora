@@ -207,3 +207,5 @@ Readiness plans support dry-run previews with policy and distribution comparison
 Readiness also accepts composable `ContractRule` constraints: required fields, compound keys, cross-field comparisons and referential integrity against explicit local reference snapshots. Proposed changes can cite discovery report hashes, which must belong to the current data version. See [readiness guide](docs/readiness.md).
 
 Optional mandatory-preview enforcement binds approval to the exact subset of operations previewed. Pending plans can be exported with explicit sensitive-data opt-in, restored against matching data and policy snapshots, and discarded with a reason. Restoring does not restore approval.
+
+Conditional business rules support explicit all/any predicates and fail-closed unknown scope. Key-based reconciliation distinguishes added and removed records, value changes, missingness transitions and unassessed nonfinite comparisons.
