@@ -19,10 +19,17 @@ def _encode(rule):
     return {"type":types[type(rule)],"definition":asdict(rule)}
 
 
+def _sequence(d,key):
+    value=d.get(key,[])
+    if not isinstance(value,list):
+        raise ValueError('Expected a list for '+key)
+    return tuple(value)
+
+
 def _contract(d):
     if not isinstance(d,dict):
         raise ValueError("Invalid contract definition")
-    return ContractRule(**dict(d,columns=tuple(d["columns"]),reference_columns=tuple(d.get("reference_columns",()))))
+    return ContractRule(**dict(d,columns=_sequence(d,"columns"),reference_columns=_sequence(d,"reference_columns")))
 
 
 def _decode(obj):
@@ -36,7 +43,7 @@ def _decode(obj):
     if obj["type"]=="contract":
         return _contract(d)
     if obj["type"]=="conditional":
-        return ConditionalRule(**dict(d,conditions=tuple(Condition(**c) for c in d["conditions"]),rule=_contract(d["rule"])))
+        return ConditionalRule(**dict(d,conditions=tuple(Condition(**c) for c in _sequence(d,"conditions")),rule=_contract(d["rule"])))
     raise ValueError("Unknown rule type")
 
 

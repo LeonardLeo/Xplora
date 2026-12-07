@@ -22,15 +22,7 @@ def _hash(value):
     return sha256(_json(value).encode("utf-8")).hexdigest()
 
 
-def _fingerprint(frame):
-    # Version-scoped fingerprint, not a cryptographic commitment to individual values.
-    # pandas row hashes can collide. Include schema, index metadata and order.
-    check_frame(frame)
-    rows=pd.util.hash_pandas_object(frame,index=True,categorize=True).to_numpy(dtype="<u8")
-    meta={"columns":list(frame),"dtypes":[str(d) for d in frame.dtypes],
-          "shape":list(frame.shape),"index_names":[str(n) for n in frame.index.names],
-          "pandas_version":pd.__version__}
-    return sha256(_json(meta).encode("utf-8")+rows.tobytes()).hexdigest()
+from .fingerprint import dataset_fingerprint as _fingerprint
 
 
 @dataclass(frozen=True)
@@ -390,7 +382,7 @@ class Readiness:
 
     def document(self,path=None):
         current_id=_fingerprint(self._current)
-        record={"format":"xplora-readiness-v1","purpose":self._purpose,"target":self._target,
+        record={"format":"xplora-readiness-v2","purpose":self._purpose,"target":self._target,
                 "source_id":self._source_id,"current_id":current_id,
                 "max_row_loss_fraction":self._max_row_loss_fraction,"reference_ids":self._reference_ids,
                 "policy_id":self._policy_id,"policy_definition_id":self._policy_definition_id,"require_preview":self._require_preview,
@@ -398,7 +390,7 @@ class Readiness:
                 "pending_plan":self._plan_id,
                 "status":assess(self._current,self._rules,references=self._references)["status"] if self._verified_id==current_id and self._plan_id is None else "verification_required",
                 "events":self._events,
-                "limitations":"Local integrity-linked record; not a signed attestation or proof of identity. Fill values omitted from events. Data fingerprints depend on pandas version and use noncryptographic row hashes. Reports may contain sensitive metadata."}
+                "limitations":"Local integrity-linked record; not a signed attestation or proof of identity. Fill values omitted from events. Data fingerprints use typed, length-framed SHA-256 and depend on pandas version; supported scalar values only. Reports may contain sensitive metadata."}
         record=json.loads(_json(record))
         record["record_hash"]=_hash(record)
         if path is not None:
@@ -415,19 +407,84 @@ def _change_record(c,redact=False):
 
 
 def verify_record(record):
-    """Check record and event-chain consistency, not authenticity."""
+    """Validate hashes and state transitions; not proof of identity or authenticity."""
     try:
         body=dict(record)
         digest=body.pop("record_hash")
-        if _hash(body)!=digest or body["format"]!="xplora-readiness-v1":
+        if _hash(body)!=digest or body["format"]!="xplora-readiness-v2":
             return False
         previous=None
-        for i,entry in enumerate(body["events"],1):
+        current=body["source_id"]
+        pending=None
+        allowed=set()
+        previews=set()
+        evidence={}
+        verified=None
+        verified_status=None
+        events=body["events"]
+        if not isinstance(events,list) or not events or events[0]["stage"]!="initial_assessment":
+            return False
+        for i,entry in enumerate(events,1):
             event=dict(entry)
             h=event.pop("hash")
             if event["sequence"]!=i or event["previous"]!=previous or _hash(event)!=h:
                 return False
             previous=h
-        return True
-    except (KeyError,TypeError,ValueError,AttributeError):
+            stage,d=event["stage"],event["details"]
+            if stage=="initial_assessment":
+                if i!=1:
+                    return False
+            elif stage=="discover":
+                if d["dataset"]!=current:
+                    return False
+                evidence[d["report_hash"]]=current
+            elif stage=="diagnose":
+                pass
+            elif stage=="decide":
+                if d["dataset"]!=current or d["policy_id"]!=body["policy_id"]:
+                    return False
+                if any(evidence.get(x)!=current for c in d["changes"] for x in c["evidence"]):
+                    return False
+                allowed={c["id"] for c in d["changes"]}
+                if not allowed or len(allowed)!=len(d["changes"]):
+                    return False
+                pending=d["plan_id"];previews=set()
+            elif stage in ("preview","compare_previews"):
+                if pending is None or pending!=d["plan_id"]:
+                    return False
+                alternatives=[d] if stage=="preview" else d["alternatives"]
+                for alt in alternatives:
+                    chosen=frozenset(alt["selected_ids"])
+                    if not chosen or not chosen<=allowed or len(chosen)!=len(alt["selected_ids"]) or alt["before"]!=current:
+                        return False
+                    if stage=="preview":
+                        previews.add((chosen,alt["after"]))
+            elif stage=="discard_plan":
+                if pending is None or d["plan_id"]!=pending:
+                    return False
+                pending=None;previews=set()
+            elif stage=="prepare":
+                chosen=frozenset(d["approved_ids"])
+                if pending is None or d["plan_id"]!=pending or d["before"]!=current or not chosen or not chosen<=allowed or len(chosen)!=len(d["approved_ids"]):
+                    return False
+                if body["require_preview"] and (chosen,d["after"]) not in previews:
+                    return False
+                if not 0<=d["cumulative_row_loss_fraction"]<=body["max_row_loss_fraction"]:
+                    return False
+                if not all(isinstance(d[k],str) and d[k].strip() for k in ("approved_by","reason")):
+                    return False
+                current=d["after"];pending=None;previews=set();verified=None;verified_status=None
+            elif stage=="verify":
+                if d["source_id"]!=body["source_id"] or d["current_id"]!=current:
+                    return False
+                verified=current
+                verified_status=d["after"]["status"]
+                if verified_status not in ("blocked","review_required","passed"):
+                    return False
+            else:
+                return False
+        status=verified_status if verified==current and pending is None else "verification_required"
+        return (body["current_id"]==current and body["pending_plan"]==pending
+                and body["verification_current"]==(verified==current) and body["status"]==status)
+    except (KeyError,TypeError,ValueError,AttributeError,OverflowError):
         return False
