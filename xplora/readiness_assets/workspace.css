@@ -265,3 +265,5 @@
 #workspace[data-product="readiness"] .decision-gate button{color:var(--accent);border-color:var(--line);flex-shrink:0}
 #workspace[data-product="readiness"] .decision-option{background:var(--paper);border-color:var(--line)}
 @media(max-width:760px){#workspace[data-product="readiness"] .decision-gate{display:block;padding:12px}#workspace[data-product="readiness"] .decision-gate button{margin-top:10px;max-width:100%;white-space:normal}}
+
+#workspace .compact-evidence-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 14px}#workspace .compact-evidence-tools button{font-size:12px}
