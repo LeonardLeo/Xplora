@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[test]'
-      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@db69421b470083bf3fba2a2d83286b973939e838"
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@b33828cf7461aed7c46da15fcfb0b4ba6faa97c9"
       - run: python -m pytest -q
       - name: Real dataset integration
         if: matrix.python == '3.11'
@@ -47,11 +47,11 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
           python -m venv /tmp/xplora-package-check
-          python -m pip wheel --no-deps 'git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@db69421b470083bf3fba2a2d83286b973939e838' --wheel-dir /tmp/xplora-eda-wheel
+          python -m pip wheel --no-deps 'git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@b33828cf7461aed7c46da15fcfb0b4ba6faa97c9' --wheel-dir /tmp/xplora-eda-wheel
           /tmp/xplora-package-check/bin/python -m pip install dist/*.whl /tmp/xplora-eda-wheel/*.whl
           /tmp/xplora-package-check/bin/python -m pip check
           cd /tmp
-          /tmp/xplora-package-check/bin/python -c "import xplora; import pandas as pd; assert xplora.Xplora(pd.DataFrame({'x':[1,2]})).eda().to_dict()['rows'] == 2"
+          /tmp/xplora-package-check/bin/python -c "import xplora; import pandas as pd; assert xplora.Xplora(pd.DataFrame({'x':[1,2]})).eda().to_dict()['rows'] == 2; w=xplora.Policy('wheel','1','Installed report',(xplora.AcceptanceRule('rows','minimum_rows',1),)).start(pd.DataFrame({'x':[1,2]})); w.verify(); w.to_interactive_html('installed-readiness.html'); assert 'Verification gate' in open('installed-readiness.html',encoding='utf-8').read()"
       - uses: actions/upload-artifact@v4
         if: matrix.python == '3.11'
         with:
