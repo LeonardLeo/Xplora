@@ -1,0 +1,6 @@
+Xplora
+Copyright 2025–2026 Leonard Onyiriuba
+
+The original project software and documentation are licensed under the Apache License, Version 2.0. See LICENSE. Third-party software and datasets retain their respective licences and attribution requirements.
+
+Examples and screenshots derived from the UCI Wine dataset use the dataset distributed by scikit-learn: https://doi.org/10.24432/C5PC7J. The Bike Sharing case uses the UCI dataset at https://doi.org/10.24432/C5W894 (CC BY 4.0). See the README and case documentation for sources and modifications. The Apache licence does not relicense these datasets or third-party dependencies.

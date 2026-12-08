@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software in research, please cite it using the metadata below."
+title: "Xplora"
+authors:
+  - family-names: Onyiriuba
+    given-names: Leonard
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/LeonardLeo/Xplora"
+type: software

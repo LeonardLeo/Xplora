@@ -1,0 +1,22 @@
+name: Cross-platform Xplora
+on:
+  push:
+    branches: [main, portfolio/xplora-foundation]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e '.[test]'
+      - run: python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@b33828cf7461aed7c46da15fcfb0b4ba6faa97c9"
+      - run: python -m pytest -q

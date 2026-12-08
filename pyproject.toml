@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+name = "xplora"
+version = "0.1.0"
+description = "Local data exploration, validation, statistics and preparation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.2,<3", "numpy>=1.26,<3", "scipy>=1.11,<2"]
+
+[project.urls]
+Repository = "https://github.com/LeonardLeo/Xplora"
+Documentation = "https://github.com/LeonardLeo/Xplora/blob/main/docs/api.md"
+Issues = "https://github.com/LeonardLeo/Xplora/issues"
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+
+[tool.setuptools.packages.find]
+include = ["xplora*"]
+
+[tool.setuptools.package-data]
+xplora = ["readiness_assets/*.js", "readiness_assets/*.css"]

@@ -1,8 +1,8 @@
 # Xplora
 
-**Auditable data readiness for reporting, research and machine learning.**
+Xplora is a Python framework for auditable data readiness. It helps analysts, researchers and data teams investigate a dataset, assess it against requirements for a particular use, examine proposed transformations and verify the results before the data is used for reporting, research or modelling.
 
-Before a dataset is used in a report or a predictive model, someone needs to establish whether it meets the requirements for that particular use. Xplora is a Python framework for that work. It brings data investigation, validation, preparation and verification into a single workflow, with a record of the evidence and decisions behind each change.
+The original dataset remains separate from the prepared copy. A flagged observation does not authorise a change, and correcting one problem does not make an unrelated requirement pass.
 
 ## Interactive readiness workspace
 
@@ -26,34 +26,47 @@ The example uses the Wine dataset from scikit-learn with deliberately introduced
 
 ![Latest recorded events and searchable decision history](docs/screenshots/audit.jpg)
 
+### Treatment comparison and decision evidence
+
+The following views use a separate four-row test fixture with a missing amount and whitespace in a label. The recorded alternatives and approved fill demonstrate the decision workflow, rather than changes to the Wine dataset.
+
+![Side-by-side treatment previews and policy outcomes](docs/screenshots/comparison.jpg)
+
+![Recorded treatment decision ledger](docs/screenshots/ledger.jpg)
+
+![Verified completeness changes after the approved fill](docs/screenshots/verified-completeness.jpg)
+
 ### Mobile workspace
 
 <img src="docs/screenshots/mobile.jpg" alt="Mobile readiness report and recorded workflow stages" width="390">
 
-[Unresolved priorities](docs/screenshots/priorities.jpg) · [Browser verification](https://github.com/LeonardLeo/Xplora/actions/runs/48054825747) · [Development implementation](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
+[Unresolved priorities](docs/screenshots/priorities.jpg) · [Browser verification](https://github.com/LeonardLeo/Xplora/actions/runs/48095701766) · [Development implementation](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
 
-The library remains unreleased. The report reflects recorded approvals; it does not authenticate the approver or automatically approve changes.
+The library remains unreleased. The report reflects recorded approvals. It does not authenticate the approver or automatically approve changes.
 
 
-## How it works
+## Installation
 
-| Stage | What Xplora does |
-| --- | --- |
-| Discover | Investigate the dataset using the [Automated EDA engine](https://github.com/LeonardLeo/Xplora-Automated-EDA). |
-| Diagnose | Assess data against explicit rules, including conditional requirements, unique keys and reference data. |
-| Decide | Link proposed changes to findings and compare the likely effects of alternative treatments. |
-| Prepare | Apply approved operations to a separate copy of the dataset. |
-| Verify | Reassess the rules, reconcile records and compare the prepared data with the source. |
-| Document | Produce an interactive readiness report and a machine-readable decision history. |
+Python 3.10–3.12 is currently tested. From a checkout of the development branch:
 
-The framework also includes fitted numerical and categorical preprocessing, feature transformations, statistical comparisons, anomaly screening and regression evaluation. Learned transformations can be fitted on training data and reused on other partitions.
+```bash
+python -m pip install -e ".[test]"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@b33828cf7461aed7c46da15fcfb0b4ba6faa97c9"
+python -m pytest -q
+```
 
-## A practical example
+The EDA engine is maintained in [Xplora-Automated-EDA](https://github.com/LeonardLeo/Xplora-Automated-EDA); the matching revision is pinned for integration testing. Version 0.1.0 is unreleased. Do not install an unrelated package of the same name from a public index.
 
-The development version supports reusable policies and explicit approval of changes:
+## Quickstart: investigate, approve and verify
 
 ```python
-from xplora import Policy, AcceptanceRule, ContractRule, Change
+import pandas as pd
+from xplora import Policy, AcceptanceRule, ContractRule, Change, verify_snapshots
+
+data = pd.DataFrame({
+    "order_id": [1, 1, 2, 3],
+    "amount": [100., 100., None, 80.],
+})
 
 policy = Policy(
     "order-export", "1.0", "Monthly reporting",
@@ -64,40 +77,94 @@ policy = Policy(
     max_row_loss_fraction=.25,
 )
 
-workflow = policy.start(orders)
-workflow.discover(missing_investigation=True)
+workflow = policy.start(data)
+report = workflow.discover(missing_investigation=True)
 plan = workflow.propose([
-    Change("dedupe", "drop_duplicates", "Confirmed repeated export record")
+    Change("dedupe", "drop_duplicates", "Confirmed repeated export record",
+           addresses=("unique",), evidence=(workflow.evidence_id,))
 ])
-workflow.preview(plan_id=plan, selected_ids=["dedupe"])
+preview = workflow.preview(plan_id=plan, selected_ids=["dedupe"])
 workflow.prepare(
     plan_id=plan,
     approved_ids=["dedupe"],
-    approved_by="Data reviewer",
-    reason="Repeated export independently confirmed",
+    approved_by="example reviewer",
+    reason="Repeated export confirmed",
 )
-workflow.verify()
-workflow.to_interactive_html("readiness.html")
+verification = workflow.verify()
+record = workflow.document("readiness.json")
+workflow.to_html("readiness.html")
+workflow.to_interactive_html("readiness-workspace.html")
+
+print(verification["after"]["status"])
+print(verify_snapshots(record, data, workflow.data, policy=policy))
 ```
 
-Here, `orders` is a pandas DataFrame. Removing duplicates does not override an unresolved completeness failure. The final status depends on the declared policy, and the source data remains unchanged.
+The invented example removes one explicitly approved duplicate while leaving the missing amount untouched. The final status is **blocked**, because the completeness requirement still fails. Run `python examples/quickstart.py` for the tested example.
+
+## The readiness workflow
+
+| Stage | Responsibility |
+| --- | --- |
+| Discover | Produce EDA findings, settings and evidence links for the current dataset. |
+| Diagnose | Assess explicit rules and distinguish failed from unassessed checks. |
+| Decide | Propose changes with a reason, linked rules and optional discovery evidence. |
+| Prepare | Preview alternatives and apply only the authorised operation subset to a copy. |
+| Verify | Reassess the declared policy and compare the source with the prepared data. |
+| Document | Export the decision history, verified outcomes and dataset fingerprints. |
+
+A named, versioned `Policy` can be reused across data exports. Rules include completeness, uniqueness, cross-field comparisons, conditional constraints, exact arithmetic identities and foreign keys against local reference snapshots. A blocking rule that cannot be assessed does not pass. Plans can be exported with explicit opt-in and restored only against matching snapshots and policies. Restoring a plan does not restore approval.
+
+The HTML readiness report presents the current status, verified rules, unresolved priorities and transformation impact. The interactive report also shows recorded treatment alternatives side by side, the decision ledger and before-and-after completeness and distribution evidence. Alternatives are compared within their own preview event. A preview does not authorise a change. The JSON record supports checksum and state-transition validation, and `verify_snapshots()` independently recomputes outcomes from supplied datasets.
+
+## Standalone analytical and preparation tools
+
+The readiness workflow is the primary interface for accountable decisions. Individual tools can also be used independently.
+
+| Area | Functionality |
+| --- | --- |
+| Exploration | EDA engine, local HTML and JSON reports |
+| Quality and contracts | Explicit column, key, reference, conditional and arithmetic constraints |
+| Cleaning | Controlled filling, text stripping, duplicate and empty-record removal |
+| Comparison | Schema, missingness, distribution distances and exact key-based reconciliation |
+| Preparation | Training-fitted numeric and categorical preprocessing, dense or sparse outputs, validated JSON plans |
+| Features | Deterministic expressions, correlation and VIF screening, fitted PCA |
+| Statistics | Independent and paired mean comparisons, rank effects, proportion intervals and adjusted p-values |
+| Anomaly screening | Fitted regularised distances, separate threshold calibration and labelled evaluation |
+| Regression evaluation | Matched finite prediction metrics and baseline comparison |
+
+Xplora does not train predictive models or replace BuildML. For modelling, split the data appropriately before fitting learned transformations and retain an untouched evaluation partition. See the [BuildML handoff guide](docs/buildml-handoff.md).
 
 ## Operational case study
 
-Xplora was exercised on the UCI Bike Sharing dataset against a complete-hour forecasting policy. Of the 17,544 expected hourly slots, 17,379 were present. All 731 daily totals reconciled exactly, but the policy remained blocked because 165 hourly slots were absent. The workflow does not fabricate missing observations.
+The [UCI Bike Sharing case](https://github.com/LeonardLeo/Xplora/actions/runs/47793155076) uses real Capital Bikeshare hourly and daily rental records, with an explicitly defined complete-hour forecasting requirement.
 
-Source: Fanaee-T, H. (2013), [Bike Sharing](https://doi.org/10.24432/C5W894), UCI Machine Learning Repository, CC BY 4.0. The policy is an illustrative forecasting requirement.
+| Check | Verified result |
+| --- | ---: |
+| Hourly records | 17,379 |
+| Expected hourly slots | 17,544 |
+| Missing slots | 165 |
+| Daily records reconciled | 731 |
+| Mismatched daily totals | 0 |
+| Readiness against the complete-hour policy | Blocked |
 
-## Project status
+All available hourly rental-count identities pass, and daily totals reconcile exactly. The complete-grid requirement nevertheless fails. No absent observations are manufactured. The case is an assessment against an illustrative policy, not a claim that the dataset's publisher promised uninterrupted hourly coverage.
 
-Xplora is under active development and has not been released as a package. The current implementation, installation instructions, full examples and technical documentation are available on the development branch.
+Source: Fanaee-T, H. (2013). Bike Sharing [Dataset]. UCI Machine Learning Repository. [DOI 10.24432/C5W894](https://doi.org/10.24432/C5W894), CC BY 4.0. The workflow downloads the original archive and records its checksum.
 
-- [Current implementation and full README](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
-- [Readiness workflow documentation](https://github.com/LeonardLeo/Xplora/blob/portfolio/xplora-foundation/docs/readiness.md)
-- [API reference](https://github.com/LeonardLeo/Xplora/blob/portfolio/xplora-foundation/docs/api.md)
-- [Operational case study and generated reports](https://github.com/LeonardLeo/Xplora/actions/runs/47795334523)
-- [Interactive report verification](https://github.com/LeonardLeo/Xplora/actions/runs/47852442979)
+## Documentation and scope
 
-The framework runs locally. Audit checks verify internal consistency and supplied data snapshots; they do not authenticate approvers or guarantee suitability for every use.
+- [Readiness workflow and examples](docs/readiness.md)
+- [API reference](docs/api.md)
+- [Working with BuildML](docs/buildml-handoff.md)
+- [Release checklist](docs/release-checklist.md)
+- [Unreleased changelog](CHANGELOG.md)
 
-Developed by [Leonard Onyiriuba](https://github.com/LeonardLeo).
+Xplora is a local, in-memory library. Reports, plans and fingerprints can contain or reveal sensitive information. Integrity checks are not cryptographic signatures, authenticated approval or a full transformation replay. Passing a policy does not establish fitness for every use. Public package release remains subject to final verification.
+
+## Interactive reporting
+
+`workflow.to_interactive_html('readiness-workspace.html')` exports the dedicated offline readiness workspace, with its own packaged renderer and assets. The EDA dependency remains available for discovery calculations. Use `to_html()` for the static report. Browser tests cover treatment comparisons, verified completeness changes, approval history and responsive navigation at widths of 320, 390, 768 and 1440 pixels. The exported workspace is read-only and cannot approve or apply treatments.
+
+## Licence and citation
+
+The original project software and documentation are available under [Apache 2.0](LICENSE). Third-party datasets and dependencies retain their own terms. See [NOTICE](NOTICE) for attribution and [CITATION.cff](CITATION.cff) for citation details. Version 0.1.0 remains unreleased.
