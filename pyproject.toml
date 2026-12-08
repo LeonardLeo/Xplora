@@ -18,6 +18,7 @@ Documentation = "https://github.com/LeonardLeo/Xplora/blob/main/docs/api.md"
 Issues = "https://github.com/LeonardLeo/Xplora/issues"
 
 [project.optional-dependencies]
+eda = ["xplora-automated-eda>=0.1.0,<0.2"]
 test = ["pytest>=8,<9"]
 
 [tool.setuptools.packages.find]

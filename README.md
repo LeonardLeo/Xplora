@@ -51,9 +51,11 @@ Python 3.10–3.12 is currently tested. From a checkout of the development branc
 
 ```bash
 python -m pip install -e ".[test]"
-python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@b33828cf7461aed7c46da15fcfb0b4ba6faa97c9"
+python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@ffadf38681c3e06f3ce2dee9f38b055303132b02"
 python -m pytest -q
 ```
+
+Once both intended packages are published, install the complete discovery workflow with `pip install "xplora[eda]"`. The base installation excludes the optional discovery engine. Until then use the pinned source installation above.
 
 The EDA engine is maintained in [Xplora-Automated-EDA](https://github.com/LeonardLeo/Xplora-Automated-EDA); the matching revision is pinned for integration testing. Version 0.1.0 is unreleased. Do not install an unrelated package of the same name from a public index.
 
@@ -157,6 +159,7 @@ Source: Fanaee-T, H. (2013). Bike Sharing [Dataset]. UCI Machine Learning Reposi
 - [API reference](docs/api.md)
 - [Working with BuildML](docs/buildml-handoff.md)
 - [Release checklist](docs/release-checklist.md)
+- [Publication procedure](docs/publishing.md)
 - [Unreleased changelog](CHANGELOG.md)
 
 Xplora is a local, in-memory library. Reports, plans and fingerprints can contain or reveal sensitive information. Integrity checks are not cryptographic signatures, authenticated approval or a full transformation replay. Passing a policy does not establish fitness for every use. Public package release remains subject to final verification.

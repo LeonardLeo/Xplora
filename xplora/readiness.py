@@ -184,7 +184,12 @@ class Readiness:
         return self._current.copy(deep=True)
 
     def discover(self,**options):
-        from xplora_eda import analyse
+        try:
+            from xplora_eda import analyse
+        except ModuleNotFoundError as exc:
+            if exc.name != "xplora_eda":
+                raise
+            raise ImportError("Discovery requires Xplora-Automated-EDA. See the installation guide for the EDA extra.") from exc
         if "target" in options and options["target"]!=self._target:
             raise ValueError("Cannot override readiness target")
         options["target"]=self._target

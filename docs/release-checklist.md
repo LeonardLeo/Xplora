@@ -31,3 +31,7 @@ The enhanced inventory saves installed notice files, their SHA-256 hashes and me
 - Inspect the enhanced notice inventory and verify installed-wheel report exports and current integration workflows.
 - Confirm the EDA pin against the final accepted revision before publishing and settle whether discovery remains an optional installation.
 - Record the actual release decision separately from development branch acceptance. No PyPI upload or public release is authorised here.
+
+## Notice archive review
+
+Reviewed the main-branch audit artifact from run 48101750754. The six third-party distributions contain 31 notice-file references. All referenced SHA-256 hashes matched the archived bytes. tzdata declares Apache-2.0 in its full metadata and includes an Apache notice. NumPy's wheel notice describes OpenBLAS and GCC runtime components (GPL with the GCC Runtime Library Exception and LGPL for libquadmath); top-level permissive metadata does not fully describe bundled components. The dateutil notice includes Apache-licensed portions alongside its BSD-3-Clause metadata. The project distributes its own pure-Python code and assets, not vendored runtime wheels or these binary libraries. Preserve dependency notices if redistributing any third-party components. This is a technical review of the sampled archives, not a legal opinion or a guarantee about future versions or other platform wheels.
