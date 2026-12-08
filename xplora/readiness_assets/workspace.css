@@ -256,34 +256,12 @@
 
 #workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 20px}#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3) h2,#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3)>p{grid-column:1/-1}#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3)>button{grid-column:1/-1;justify-self:start}@media(max-width:760px){#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3){display:block}}
 
-/* Readiness-specific assurance desk. */
-#workspace[data-product="readiness"] .overview-insights{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
-#workspace[data-product="readiness"] .insight-card{border-radius:2px;border-top:3px solid #a34c2f}
-#workspace[data-product="readiness"] .stage-step{border-radius:0}
-#workspace[data-product="readiness"] .shortcut-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
-#workspace[data-product="readiness"] .overview-directory{border-top:2px solid #b9a99d}
-#workspace[data-product="readiness"] .stage-trail{background:#f5f1ea;padding:20px;border:1px solid #d5c8b9}
 
-/* Assurance dossier: paper-like content, structured decisions and prominent verification. */
-#workspace[data-product="readiness"]{--ink:#292825;--muted:#5e5750;--line:#d9d0c4;--accent:#913f29;--paper:#fffdfa}
-#workspace[data-product="readiness"] .pane{background:#f4efe7}
-#workspace[data-product="readiness"] .topbar{background:#282724}
-#workspace[data-product="readiness"] .sidebar{background:#302d29}
-#workspace[data-product="readiness"] .overview-intro{background:#fffdfa;border:1px solid var(--line);border-top:4px solid #302d29;padding:18px 20px 0}
-#workspace[data-product="readiness"] .decision-gate{display:flex;align-items:center;justify-content:space-between;gap:20px;background:#fffdfa;border:1px solid var(--line);border-left:5px solid #913f29;padding:18px 20px;border-radius:0;margin:0 0 20px}
-#workspace[data-product="readiness"] .decision-gate h2{font:600 22px/1.2 Georgia,serif;margin:0 0 6px}
+/* Additional readiness evidence follows the approved charcoal and copper design. */
+#workspace[data-product="readiness"] .decision-gate{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--accent);padding:12px 16px;border-radius:3px;margin:0 0 18px}
+#workspace[data-product="readiness"] .decision-gate h2{font-size:17px;margin:0 0 5px}
 #workspace[data-product="readiness"] .gate-copy{min-width:0}
 #workspace[data-product="readiness"] .gate-copy p{margin:0;color:var(--muted)}
-#workspace[data-product="readiness"] .decision-gate button{background:#913f29;color:#fff;border-color:#913f29;flex-shrink:0}
-#workspace[data-product="readiness"] .decision-gate button:hover{background:#743521}
-#workspace[data-product="readiness"] .decision-gate[data-current="true"]{border-left-color:#514a41}
-#workspace[data-product="readiness"] .stage-trail{background:transparent;border:0;padding:0}
-#workspace[data-product="readiness"] .stage-grid{gap:0;border:1px solid var(--line)}
-#workspace[data-product="readiness"] .stage-step{border-right:1px solid var(--line);padding:12px 10px}
-#workspace[data-product="readiness"] .stage-step:last-child{border-right:0}
-#workspace[data-product="readiness"] .panel{border-radius:0;padding:24px}
-#workspace[data-product="readiness"] .decision-option{background:#fffdfa;border-color:var(--line)}
-#workspace[data-product="readiness"] .overview-insights .insight-card:nth-child(3){display:block;grid-column:auto}
-#workspace[data-product="readiness"] .overview-insights{grid-template-columns:repeat(2,minmax(0,1fr))}
-#workspace[data-product="readiness"] .shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:760px){#workspace[data-product="readiness"] .decision-gate{display:block;padding:14px}#workspace[data-product="readiness"] .decision-gate button{margin-top:12px;max-width:100%;white-space:normal}#workspace[data-product="readiness"] .overview-intro{padding:12px 10px 0}#workspace[data-product="readiness"] .panel{padding:12px}#workspace[data-product="readiness"] .overview-insights,#workspace[data-product="readiness"] .shortcut-grid{grid-template-columns:1fr}}
+#workspace[data-product="readiness"] .decision-gate button{color:var(--accent);border-color:var(--line);flex-shrink:0}
+#workspace[data-product="readiness"] .decision-option{background:var(--paper);border-color:var(--line)}
+@media(max-width:760px){#workspace[data-product="readiness"] .decision-gate{display:block;padding:12px}#workspace[data-product="readiness"] .decision-gate button{margin-top:10px;max-width:100%;white-space:normal}}
