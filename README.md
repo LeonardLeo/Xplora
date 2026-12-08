@@ -30,9 +30,9 @@ The example uses the Wine dataset from scikit-learn with deliberately introduced
 
 <img src="docs/screenshots/mobile.jpg" alt="Mobile readiness report and recorded workflow stages" width="390">
 
-[Unresolved priorities](docs/screenshots/priorities.jpg) · [Browser verification](https://github.com/LeonardLeo/Xplora/actions/runs/48054825747) · [Development implementation](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
+[Unresolved priorities](docs/screenshots/priorities.jpg) · [Browser verification](https://github.com/LeonardLeo/Xplora/actions/runs/48085315033) · [Development implementation](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
 
-The library remains unreleased. The report reflects recorded approvals; it does not authenticate the approver or automatically approve changes.
+The library remains unreleased. The report reflects recorded approvals. It does not authenticate the approver or automatically approve changes.
 
 
 ## Installation
@@ -83,6 +83,7 @@ workflow.prepare(
 verification = workflow.verify()
 record = workflow.document("readiness.json")
 workflow.to_html("readiness.html")
+workflow.to_interactive_html("readiness-workspace.html")
 
 print(verification["after"]["status"])
 print(verify_snapshots(record, data, workflow.data, policy=policy))
@@ -101,9 +102,9 @@ The invented example removes one explicitly approved duplicate while leaving the
 | Verify | Reassess the declared policy and compare the source with the prepared data. |
 | Document | Export the decision history, verified outcomes and dataset fingerprints. |
 
-A named, versioned `Policy` can be reused across data exports. Rules include completeness, uniqueness, cross-field comparisons, conditional constraints, exact arithmetic identities and foreign keys against local reference snapshots. A blocking rule that cannot be assessed does not pass. Plans can be exported with explicit opt-in and restored only against matching snapshots and policies; restoring a plan does not restore approval.
+A named, versioned `Policy` can be reused across data exports. Rules include completeness, uniqueness, cross-field comparisons, conditional constraints, exact arithmetic identities and foreign keys against local reference snapshots. A blocking rule that cannot be assessed does not pass. Plans can be exported with explicit opt-in and restored only against matching snapshots and policies. Restoring a plan does not restore approval.
 
-The HTML readiness report presents the current status, verified rules, unresolved priorities and transformation impact. The JSON record supports checksum and state-transition validation, and `verify_snapshots()` independently recomputes outcomes from supplied datasets.
+The HTML readiness report presents the current status, verified rules, unresolved priorities and transformation impact. The interactive report also shows recorded treatment alternatives side by side, the decision ledger and before-and-after completeness and distribution evidence. Alternatives are compared within their own preview event. A preview does not authorise a change. The JSON record supports checksum and state-transition validation, and `verify_snapshots()` independently recomputes outcomes from supplied datasets.
 
 ## Standalone analytical and preparation tools
 
@@ -150,4 +151,6 @@ Source: Fanaee-T, H. (2013). Bike Sharing [Dataset]. UCI Machine Learning Reposi
 
 Xplora is a local, in-memory library. Reports, plans and fingerprints can contain or reveal sensitive information. Integrity checks are not cryptographic signatures, authenticated approval or a full transformation replay. Passing a policy does not establish fitness for every use. Public release and licence selection require maintainer approval.
 
-Interactive readiness (development): `workflow.to_interactive_html('readiness-workspace.html')` uses the same offline workspace engine as EDA. Install the matching EDA development revision. The existing `to_html()` remains a static export; the new interface is opt-in while being verified.
+## Interactive reporting
+
+`workflow.to_interactive_html('readiness-workspace.html')` exports the dedicated offline readiness workspace, with its own packaged renderer and assets. The EDA dependency remains available for discovery calculations. Use `to_html()` for the static report. Browser tests cover treatment comparisons, verified completeness changes, approval history and responsive navigation at widths of 320, 390, 768 and 1440 pixels. The exported workspace is read-only and cannot approve or apply treatments.
