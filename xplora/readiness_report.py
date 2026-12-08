@@ -38,13 +38,27 @@ def readiness_html(record,path=None):
         priority=prioritise(assessment)
         rows=[(r["id"],r["metric"].replace("_"," "),r["severity"],_measure(r["observed"],r["metric"]),_measure(r["limit"],r["metric"]),r["outcome"]) for r in assessment["rules"]]
         summary=f'<p>{priority["passed"]} passed · {priority["failed"]} failed · {priority["unassessed"]} unassessed</p>'
-        rules=_table(["Rule","Metric","Severity","Observed","Limit","Outcome"],rows)
+        rules=('<div class="assurance-summary"><div><span>Passed</span><strong class="assurance-pass">'+str(priority["passed"])+'</strong></div>'
+               '<div><span>Failed</span><strong class="assurance-fail">'+str(priority["failed"])+'</strong></div>'
+               '<div><span>Unassessed</span><strong>'+str(priority["unassessed"])+'</strong></div>'
+               '<div><span>Verified status</span><strong>'+status+'</strong></div></div>'
+               '<p class="muted">Rule outcomes refer to the verified snapshot. Select columns or export the table to examine the detailed evidence.</p>'+
+               _table(["Rule","Metric","Severity","Observed","Limit","Outcome"],rows))
         risks=_table(["Rule","Priority","Reason","Next step"],[(r["id"],r["priority"].replace("_"," "),r["reason"] or r["rationale"] or "Declared rule not satisfied",r["next_step"]) for r in priority["issues"]])
     else:
         summary="<p>Current data has not been verified.</p>"
         rules=risks="<p>Verification required; earlier assessments are not shown as current.</p>"
     if assessment is not None:
-        impact=_table(["Measure","Original","Verified"],[
+        before_rows=verified["before"]["rows_checked"]
+        after_rows=verified["after"]["rows_checked"]
+        removed=before_rows-after_rows
+        ratio=removed/before_rows if before_rows else 0
+        impact=('<div class="impact-story"><div class="impact-count"><span>Source records</span><strong>'+f"{before_rows:,}"+'</strong></div>'
+                '<div class="impact-arrow" aria-hidden="true">→</div><div class="impact-count"><span>Verified records</span><strong>'+f"{after_rows:,}"+'</strong></div>'
+                '<div class="impact-count"><span>Net rows removed</span><strong>'+f"{removed:,}"+'</strong><small>'+f"{ratio:.2%} of source"+'</small></div></div>'
+                '<div class="status-transition"><span>Policy before: <b>'+_text(verified["before"]["status"])+'</b></span><span>Policy after: <b>'+_text(verified["after"]["status"])+'</b></span></div>'
+                '<p class="muted">A change in row count is not proof that every rule now passes.</p>')
+        impact+=_table(["Measure","Original","Verified"],[
             ("Rows",verified["before"]["rows_checked"],verified["after"]["rows_checked"]),
             ("Policy status",verified["before"]["status"],verified["after"]["status"])])
         impact+='<h3>Missingness transitions</h3>'+_table(["Field","Original","Verified"],[
@@ -64,12 +78,29 @@ def readiness_html(record,path=None):
             return f'{len(d["selected_ids"])} operation(s) previewed'
         return "Recorded"
     trail=_table(["Sequence","Stage","Summary","Event checksum"],[(e["sequence"],e["stage"].replace("_"," "),event_detail(e),e["hash"]) for e in events])
+    latest=events[-5:]
+    timeline='<div class="audit-timeline" aria-label="Latest recorded events">'+''.join(
+        '<article class="audit-event"><div class="event-number">'+_text(e["sequence"])+'</div><div><span class="event-stage">'+_text(e["stage"].replace("_"," "))+'</span><p>'+_text(event_detail(e))+'</p><small>Checksum: '+_text(e["hash"][:12])+'…</small></div></article>'
+        for e in reversed(latest))+'</div>' if latest else '<p>No events recorded.</p>'
+    approval_rows=[]
+    for e in events:
+        if e["stage"]=="prepare":
+            d=e["details"]
+            approval_rows.append([str(e["sequence"]),", ".join(d["approved_ids"]),d["approved_by"],d["reason"],f'{d["cumulative_row_loss_fraction"]:.2%}'])
+    if approval_rows:
+        a=approval_rows[-1]
+        approval_summary=('<div class="approval-record"><div class="approval-label">LATEST RECORDED APPROVAL · EVENT '+_text(a[0])+'</div>'
+                          '<h3>'+_text(a[1])+'</h3><p>'+_text(a[3])+'</p><div class="approval-meta"><span>Recorded approver <b>'+_text(a[2])+'</b></span><span>Cumulative row loss <b>'+_text(a[4])+'</b></span></div>'
+                          '<p class="muted">Recorded approver identity is not independently authenticated.</p></div>')
+    else:
+        approval_summary='<p>No approved operations recorded.</p>'
+    approval_summary+=_table(["Event","Approved operations","Recorded approver","Reason","Cumulative row loss"],approval_rows)
     pending="<p>A proposed change plan remains pending.</p>" if record["pending_plan"] else "<p>No pending change plan.</p>"
     content=f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xplora readiness report</title>
 <style>
 *{{box-sizing:border-box}}body{{margin:0;background:#f2f6f9;color:#18324a;font:15px/1.6 system-ui,sans-serif}}main{{max-width:1050px;margin:auto;padding:28px 18px}}section{{background:white;padding:20px;border:1px solid #dae3eb;border-radius:12px;margin:16px 0}}h1{{font-size:clamp(26px,4vw,34px);line-height:1.15;margin:8px 0}}h2{{font-size:21px;margin:0 0 14px}}.status{{font-size:24px;font-weight:700;display:inline-block;padding:8px 14px;border:1px solid #b5c8d5;border-radius:8px;background:#fff}}.status-blocked{{color:#8c2631;background:#fff1f1;border-color:#e2b7bb}}.status-passed{{color:#176346;background:#eef8f1;border-color:#b2d9bf}}.status-review_required,.status-verification_required{{color:#785112;background:#fff8e7;border-color:#e2cd9c}}.scroll-note{{display:none;color:#526779;font-size:13px}}.scroll{{overflow:auto;max-width:100%}}table{{width:100%;border-collapse:collapse;table-layout:auto}}th,td{{text-align:left;border-bottom:1px solid #dae3eb;padding:9px;vertical-align:top;overflow-wrap:anywhere}}th{{background:#edf3f7;white-space:nowrap}}td:first-child{{min-width:105px}}a{{color:#176c82}}:focus-visible{{outline:3px solid #176c82;outline-offset:2px}}p{{overflow-wrap:anywhere}}.mono{{font-family:monospace;overflow-wrap:anywhere}}@media(max-width:520px){{main{{padding:12px}}section{{padding:12px}}.scroll-note{{display:block}}}}
-</style></head><body><main><header><h1>Xplora readiness report</h1><p>{_text(record["purpose"])}</p><p class="status status-{_text(record["status"])}">{status}</p>{summary}{pending}<nav aria-label="Report sections"><a href="#rules">Rules</a> · <a href="#priorities">Priorities</a> · <a href="#impact">Impact</a> · <a href="#audit">Audit</a></nav><p class="scroll-note">Tables scroll horizontally. Focus a table region to scroll using the keyboard.</p></header>
-<section id="rules"><h2>Verified policy outcomes</h2>{rules}</section><section id="priorities"><h2>Unresolved priorities</h2>{risks}<p>Priority is based on declared rule severity and evidence state, not a quantitative estimate of harm.</p></section><section id="impact"><h2>Verified transformation impact</h2>{impact}</section><section id="audit"><h2>Decision history</h2>{trail}<p>Record checksum</p><p class="mono">{_text(record["record_hash"])}</p></section><section><h2>Scope and limitations</h2><p>{_text(record["limitations"])}</p><p>Passing the declared rules does not guarantee fitness for every purpose. This report may contain sensitive metadata.</p></section></main></body></html>"""
+.assurance-summary,.impact-story{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}}.assurance-summary>div,.impact-count{{padding:14px 12px;border-top:3px solid #a34c2f;background:#f0ede8;min-width:0}}.assurance-summary span,.impact-count span{{display:block;color:#5b5c62;font-size:12px}}.assurance-summary strong,.impact-count strong{{display:block;font-size:clamp(19px,2.7vw,30px);line-height:1.25;margin-top:6px;overflow-wrap:anywhere}}.assurance-pass{{color:#286047}}.assurance-fail{{color:#a13f2b}}.impact-story{{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr) minmax(0,1fr)}}.impact-arrow{{align-self:center;font-size:29px;text-align:center;color:#a34c2f}}.impact-count small{{font-size:12px;color:#5b5c62}}.status-transition{{display:flex;flex-wrap:wrap;gap:15px;background:#f0ede8;padding:11px 14px;border-left:3px solid #a34c2f;font-size:13px}}.status-transition b{{text-transform:capitalize}}.audit-timeline{{display:grid;gap:0;border-top:1px solid #dfdbd4}}.audit-event{{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;border-bottom:1px solid #dfdbd4;padding:11px 0}}.event-number{{width:34px;height:34px;display:grid;place-items:center;border:1px solid #b9a99d;color:#8d452d;font-weight:700}}.event-stage{{font-weight:700;text-transform:capitalize}}.audit-event p{{margin:2px 0;font-size:13px}}.audit-event small{{color:#5b5c62;font-family:monospace}}.approval-record{{border-left:4px solid #a34c2f;padding:14px 16px;background:#f0ede8;margin-bottom:16px}}.approval-label{{font-size:11px;font-weight:750;letter-spacing:.09em;color:#874126}}.approval-record h3{{margin:8px 0!important;font-size:21px!important}}.approval-meta{{display:flex;gap:14px;flex-wrap:wrap;border-top:1px solid #c9c4ba;padding-top:10px;margin-top:12px}}.approval-meta span{{font-size:12px;color:#5b5c62}}.approval-meta b{{display:block;color:#262a30;font-size:15px}}@media(max-width:760px){{.assurance-summary{{grid-template-columns:repeat(2,minmax(0,1fr))}}.impact-story{{grid-template-columns:1fr 25px 1fr}}.impact-story .impact-count:last-child{{grid-column:1/-1}}.impact-count{{padding:10px 8px}}}}</style></head><body><main><header><h1>Xplora readiness report</h1><p>{_text(record["purpose"])}</p><p class="status status-{_text(record["status"])}">{status}</p>{summary}{pending}<nav aria-label="Report sections"><a href="#rules">Rules</a> · <a href="#priorities">Priorities</a> · <a href="#impact">Impact</a> · <a href="#audit">Audit</a></nav><p class="scroll-note">Tables scroll horizontally. Focus a table region to scroll using the keyboard.</p></header>
+<section id="rules"><h2>Verified policy outcomes</h2>{rules}</section><section id="priorities"><h2>Unresolved priorities</h2>{risks}<p>Priority is based on declared rule severity and evidence state, not a quantitative estimate of harm.</p></section><section id="impact"><h2>Verified transformation impact</h2>{impact}</section><section id="audit"><h2>Decision history</h2><h3>Latest recorded events</h3>{timeline}<h3>Complete decision history</h3>{trail}<p>Record checksum</p><p class="mono">{_text(record["record_hash"])}</p></section><section id="approvals"><h2>Recorded approvals</h2>{approval_summary}</section><section><h2>Scope and limitations</h2><p>{_text(record["limitations"])}</p><p>Passing the declared rules does not guarantee fitness for every purpose. This report may contain sensitive metadata.</p></section></main></body></html>"""
     if path is not None:
         with Path(path).open("x",encoding="utf-8") as out:
             out.write(content)
@@ -132,7 +163,7 @@ def readiness_interactive_html(record,path=None):
         {"id":"evidence","label":"Historical investigation evidence","columns":["Event","Finding","Fields","Evidence path","Suggested investigation"],"rows":evidence},
         {"id":"proposals","label":"Change proposals","columns":["Event","Operation ID","Operation","Field","Reason","Rules addressed","Evidence hashes"],"rows":proposals},
         {"id":"treatments","label":"Treatment previews","columns":["Event","Alternative","Selected operations","Row loss","Preview policy outcome"],"rows":treatments},
-        {"id":"approvals","label":"Recorded approvals","columns":["Event","Approved operations","Recorded approver","Reason","Cumulative row loss"],"rows":approvals},
+
     ]
     content=render_workspace(static,title="Xplora · Readiness",subtitle=record["purpose"],metrics=metrics,summary=record,
                              extra_panels=extras,overview=overview)
