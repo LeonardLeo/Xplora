@@ -15,7 +15,7 @@ jobs:
           python-version: '3.11'
       - run: python -m venv /tmp/runtime
       - run: /tmp/runtime/bin/python -m pip install .
-      - run: /tmp/runtime/bin/python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@b33828cf7461aed7c46da15fcfb0b4ba6faa97c9"
+      - run: /tmp/runtime/bin/python -m pip install "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@ffadf38681c3e06f3ce2dee9f38b055303132b02"
       - run: /tmp/runtime/bin/python -m pip check
       - run: /tmp/runtime/bin/python -m pip freeze --exclude xplora --exclude xplora-automated-eda > runtime-requirements.txt
       - run: /tmp/runtime/bin/python benchmarks/license_inventory.py
