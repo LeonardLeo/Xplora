@@ -85,6 +85,11 @@ def main():
             assert page.get_by_role("heading",name="Verified completeness changes").is_visible()
             assert "25.00%" in page.locator(".decision-option").inner_text()
             assert "0.00%" in page.locator(".decision-option").inner_text()
+            assert page.locator(".compact-evidence-tools").count()>=2
+            assert page.get_by_role("searchbox").count()==0
+            with page.expect_download() as exported:
+                page.get_by_role("button",name="Export table CSV",exact=True).first.click()
+            assert "Measure,Original,Verified" in Path(exported.value.path()).read_text(encoding="utf-8")
             page.screenshot(path=str(out/f"verified-impact-{width}.png"))
             nav_decision("Treatment decision ledger")
             assert "Approved and applied" in page.locator(".table-frame").inner_text()
