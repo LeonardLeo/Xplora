@@ -1,0 +1,54 @@
+name: Release preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'scripts/release_*.py'
+      - 'pyproject.toml'
+      - 'xplora/**'
+      - 'LICENSE'
+      - 'NOTICE'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - run: python scripts/release_check.py xplora 0.1.0 xplora readiness_assets
+      - run: python scripts/release_index_probe.py xplora 0.1.0 https://github.com/LeonardLeo/Xplora
+      - name: Install both archive formats outside the checkout
+        run: |
+          python -m pip wheel --no-deps "git+https://github.com/LeonardLeo/Xplora-Automated-EDA.git@ffadf38681c3e06f3ce2dee9f38b055303132b02" --wheel-dir /tmp/eda-wheel
+          for archive in "$PWD"/dist/*.whl "$PWD"/dist/*.tar.gz; do
+            envdir=$(mktemp -d)
+            python -m venv "$envdir"
+            "$envdir/bin/python" -m pip install "$archive"
+            "$envdir/bin/python" -m pip check
+            (cd /tmp && "$envdir/bin/python" -c "import importlib.util,pandas as pd,xplora; assert importlib.util.find_spec('xplora_eda') is None; w=xplora.Policy('release','1','Standalone check',(xplora.AcceptanceRule('rows','minimum_rows',1),)).start(pd.DataFrame({'x':[1,2]})); w.verify(); w.to_interactive_html('standalone-readiness.html')")
+            "$envdir/bin/python" -m pip install "${archive}[eda]" /tmp/eda-wheel/*.whl
+            "$envdir/bin/python" -m pip check
+            (cd /tmp && "$envdir/bin/python" -c "import pandas as pd,xplora; w=xplora.Policy('release','1','Integrated check',(xplora.AcceptanceRule('rows','minimum_rows',1),)).start(pd.DataFrame({'x':[1,2]})); r=w.discover(); assert r.to_dict()['rows']==2; w.verify(); w.to_interactive_html('integrated-readiness.html')")
+            rm -rf "$envdir"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-distributions
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-verification
+          path: |
+            release-sha256.json
+            index-observations.json
