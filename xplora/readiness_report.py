@@ -176,9 +176,9 @@ def readiness_html(record,path=None):
 
 
 def readiness_interactive_html(record,path=None):
-    """Export the verified readiness report using the shared EDA workspace."""
+    """Export the verified readiness report using the dedicated readiness workspace."""
     static=readiness_html(record)
-    from xplora_eda.interactive import render_workspace
+    from .readiness_workspace import render_workspace
     last=next((e["details"] for e in reversed(record["events"]) if e["stage"]=="verify"),None)
     metrics=[{"label":"Current status","value":record["status"].replace("_"," ").title()},
              {"label":"Decision events","value":len(record["events"])},
