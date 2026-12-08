@@ -1,0 +1,90 @@
+name: Publish approved package
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Destination index
+        type: choice
+        options: [verify, testpypi, pypi]
+        default: verify
+      confirmation:
+        description: 'For an upload, type xplora 0.1.0'
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: package-publication
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release.yml
+  gate:
+    needs: preflight
+    if: inputs.target != 'verify'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit main-branch confirmation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$CONFIRMATION" = "xplora 0.1.0"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-verification
+          path: verification/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-distributions
+          path: dist/
+      - name: Check index observation and artifact hashes
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, urllib.request
+          from pathlib import Path
+          host = {'testpypi': 'test.pypi.org', 'pypi': 'pypi.org'}[os.environ['TARGET']]
+          observation = json.loads(Path('verification/index-observations.json').read_text())[host]
+          assert observation['status'] in ('not found (not reserved)', 'existing project'), observation
+          if observation['status'] == 'existing project':
+              assert observation['reported_repository_match'] and not observation['version_exists'], observation
+          hashes = json.loads(Path('verification/release-sha256.json').read_text())
+          assert len(hashes) == 2 and set(hashes) == {p.name for p in Path('dist').iterdir()}
+          for name, digest in hashes.items():
+              assert hashlib.sha256((Path('dist') / name).read_bytes()).hexdigest() == digest
+          with urllib.request.urlopen(f'https://{host}/pypi/xplora-automated-eda/0.1.0/json', timeout=15) as response:
+              dependency = json.load(response)
+          assert 'https://github.com/LeonardLeo/Xplora-Automated-EDA' in (dependency['info'].get('project_urls') or {}).values()
+          assert dependency['urls'], 'Publish and verify the EDA release first'
+          PY
+  publish-test:
+    if: inputs.target == 'testpypi' && github.ref == 'refs/heads/main'
+    needs: gate
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+  publish-production:
+    if: inputs.target == 'pypi' && github.ref == 'refs/heads/main'
+    needs: gate
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
