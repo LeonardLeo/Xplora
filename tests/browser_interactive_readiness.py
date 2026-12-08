@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import csv
 import os
 import pandas as pd
 from playwright.sync_api import sync_playwright
@@ -89,7 +90,10 @@ def main():
             assert page.get_by_role("searchbox").count()==0
             with page.expect_download() as exported:
                 page.get_by_role("button",name="Export table CSV",exact=True).first.click()
-            assert "Measure,Original,Verified" in Path(exported.value.path()).read_text(encoding="utf-8")
+            with Path(exported.value.path()).open(encoding="utf-8-sig", newline="") as stream:
+                rows=list(csv.reader(stream))
+            assert rows[0]==["Measure","Original","Verified"],rows
+            assert ["Rows","4","4"] in rows,rows
             page.screenshot(path=str(out/f"verified-impact-{width}.png"))
             nav_decision("Treatment decision ledger")
             assert "Approved and applied" in page.locator(".table-frame").inner_text()
