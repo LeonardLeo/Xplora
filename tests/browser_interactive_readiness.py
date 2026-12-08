@@ -3,7 +3,7 @@ import json
 import os
 import pandas as pd
 from playwright.sync_api import sync_playwright
-from xplora import Policy,AcceptanceRule
+from xplora import Policy,AcceptanceRule,Change
 
 def main():
     out=Path("results/interactive");out.mkdir(parents=True,exist_ok=True)
@@ -18,6 +18,12 @@ def main():
     for _ in range(9998):long.diagnose()
     long.verify()
     long_path=out/"long-history.html";long.to_interactive_html(long_path)
+    decision=Policy("decision","1","Treatment comparison fixture",(AcceptanceRule("coverage","missing_fraction",0.,"amount"),)).start(pd.DataFrame({"amount":[1.,None,3.,4.]}))
+    plan=decision.propose([Change("fill","fill","Fixture replacement","amount",2.)])
+    decision.compare_previews(plan_id=plan,alternatives={"No change":[],"Fill missing":["fill"]})
+    decision.prepare(plan_id=plan,approved_ids=["fill"],approved_by="fixture owner",reason="Controlled test")
+    decision.verify()
+    decision_path=out/"decision.html";decision.to_interactive_html(decision_path)
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True)
         for width,height in [(1440,900),(390,844),(320,740)]:
@@ -56,6 +62,34 @@ def main():
                 (out/f"accessibility-{width}.json").write_text(json.dumps(violations,indent=2),encoding="utf-8")
                 print(f"Interactive readiness accessibility {width}: {violations}")
                 assert not violations,violations
+            assert not errors and not external,(errors,external)
+            page.close()
+        for width,height in [(1440,900),(768,1024),(390,844),(320,740)]:
+            page=browser.new_page(viewport={"width":width,"height":height})
+            errors=[];external=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            page.on("request",lambda r:external.append(r.url) if r.url.startswith(("http:","https:")) else None)
+            page.goto(decision_path.resolve().as_uri())
+            def nav_decision(name):
+                if width<=760:page.locator(".mobile-nav select").select_option(label=name)
+                else:page.locator(".sidebar").get_by_role("button",name=name,exact=True).click()
+            assert page.get_by_role("heading",name="Verification gate").is_visible()
+            nav_decision("Treatment comparison evidence")
+            assert page.locator(".decision-option").count()==2
+            assert "No change" in page.locator(".decision-option").first.inner_text()
+            assert "Fill missing" in page.locator(".decision-option").last.inner_text()
+            assert "4" in page.locator(".decision-option").last.inner_text()
+            page.screenshot(path=str(out/f"comparison-{width}.png"))
+            nav_decision("Verified transformation impact")
+            assert page.get_by_role("heading",name="Verified completeness changes").is_visible()
+            assert "25.00%" in page.locator(".decision-option").inner_text()
+            assert "0.00%" in page.locator(".decision-option").inner_text()
+            page.screenshot(path=str(out/f"verified-impact-{width}.png"))
+            nav_decision("Treatment decision ledger")
+            assert "Approved and applied" in page.locator(".table-frame").inner_text()
+            assert "Previewed" in page.locator(".table-frame").inner_text()
+            page.screenshot(path=str(out/f"ledger-{width}.png"))
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
             assert not errors and not external,(errors,external)
             page.close()
         page=browser.new_page(viewport={"width":1440,"height":900})
