@@ -30,7 +30,20 @@ function pager(host,total,state,render){
  return start;
 }
 function comparable(x){const s=x.trim().replace(/,/g,"");if(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?%?$/i.test(s))return Number(s.replace("%",""))/(s.endsWith("%")?100:1);return null}
+function smallEvidenceTable(host,d){
+ const box=frame(),table=el("table"),head=el("thead"),hr=el("tr"),body=el("tbody");
+ d.columns.forEach(name=>{const th=el("th","",name);th.scope="col";hr.append(th)});
+ head.append(hr);table.append(head,body);
+ for(const row of d.rows){const tr=el("tr");row.forEach((value,i)=>{const td=el("td","",value);if(d.columns[i]==="Outcome"){td.classList.add("outcome-cell");td.dataset.outcome=value.toLowerCase()}tr.append(td)});body.append(tr)}
+ box.append(table);host.append(box);
+ if(!d.rows.length){host.append(el("p","empty","No recorded rows."));return}
+ const tools=el("div","compact-evidence-tools");
+ tools.append(el("span","hint",num(d.rows.length)+" recorded "+(d.rows.length===1?"row":"rows")),btn("Export table CSV",()=>download("xplora-evidence.csv",[d.columns.map(csvCell).join(","),...d.rows.map(row=>row.map(csvCell).join(","))].join("\r\n"),"text/csv;charset=utf-8")));
+ host.append(tools);
+}
 function tableWidget(host,d){
+ if(d.rows.length<=5&&d.columns.length<=6&&!d.correlation_filters){smallEvidenceTable(host,d);return}
+
  const narrow=window.innerWidth<=760, state=saved(d,{page:1,size:narrow?5:10}), toolbar=el("div","toolbar"), box=frame(), foot=el("div","pager"), q=searchBox("Search all columns…");
  const sizes=select([5,10,25,50,100].map(n=>[n,n]),state.size);
  let sort=-1,dir=1,visible=new Set(d.columns.map((_,i)=>i).slice(0,6)),filtered=d.rows;
