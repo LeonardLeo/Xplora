@@ -96,6 +96,15 @@ def readiness_interactive_html(record,path=None):
         overview.append({"title":"Unresolved priorities","description":"Ordered by declared severity and evidence state.",
                          "rows":[{"label":r["id"],"value":r["priority"].replace("_"," ")} for r in p["issues"][:5]],
                          "panel":"priorities"})
+        before_rows=last["before"]["rows_checked"]
+        after_rows=last["after"]["rows_checked"]
+        overview.append({"title":"Verified transformation impact","description":"Source and prepared data from the latest verification. Rows removed do not imply all rules are satisfied.",
+                         "rows":[{"label":"Original rows","value":f"{before_rows:,}"},
+                                 {"label":"Prepared rows","value":f"{after_rows:,}"},
+                                 {"label":"Rows removed","value":f"{before_rows-after_rows:,}"},
+                                 {"label":"Policy before","value":last["before"]["status"].replace("_"," ")},
+                                 {"label":"Policy after","value":last["after"]["status"].replace("_"," ")}],
+                         "panel":"impact"})
     else:
         overview.append({"title":"Verification required","description":"No current verification is available. Review and verify the current data before relying on rule outcomes.","rows":[],"panel":"rules"})
     # Separate historical evidence and decisions from current verification.

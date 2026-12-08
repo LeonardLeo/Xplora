@@ -53,6 +53,8 @@ def main():
     path=Path("results/readiness-case.json")
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(summary,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+    output=Path("results/showcase");output.mkdir(parents=True,exist_ok=True)
+    w.to_interactive_html(output/"readiness.html")
     print(json.dumps(summary,allow_nan=False))
 
 
