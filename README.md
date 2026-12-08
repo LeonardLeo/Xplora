@@ -26,11 +26,21 @@ The example uses the Wine dataset from scikit-learn with deliberately introduced
 
 ![Latest recorded events and searchable decision history](docs/screenshots/audit.jpg)
 
+### Treatment comparison and decision evidence
+
+The following views use a separate four-row test fixture with a missing amount and whitespace in a label. The recorded alternatives and approved fill demonstrate the decision workflow, rather than changes to the Wine dataset.
+
+![Side-by-side treatment previews and policy outcomes](docs/screenshots/comparison.jpg)
+
+![Recorded treatment decision ledger](docs/screenshots/ledger.jpg)
+
+![Verified completeness changes after the approved fill](docs/screenshots/verified-completeness.jpg)
+
 ### Mobile workspace
 
 <img src="docs/screenshots/mobile.jpg" alt="Mobile readiness report and recorded workflow stages" width="390">
 
-[Unresolved priorities](docs/screenshots/priorities.jpg) · [Browser verification](https://github.com/LeonardLeo/Xplora/actions/runs/48085315033) · [Development implementation](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
+[Unresolved priorities](docs/screenshots/priorities.jpg) · [Browser verification](https://github.com/LeonardLeo/Xplora/actions/runs/48095701766) · [Development implementation](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
 
 The library remains unreleased. The report reflects recorded approvals. It does not authenticate the approver or automatically approve changes.
 
