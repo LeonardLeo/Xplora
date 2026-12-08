@@ -36,10 +36,10 @@ jobs:
             python -m venv "$envdir"
             "$envdir/bin/python" -m pip install "$archive"
             "$envdir/bin/python" -m pip check
-            (cd /tmp && "$envdir/bin/python" -c "import importlib.util,pandas as pd,xplora; assert importlib.util.find_spec('xplora_eda') is None; w=xplora.Policy('release','1','Standalone check',(xplora.AcceptanceRule('rows','minimum_rows',1),)).start(pd.DataFrame({'x':[1,2]})); w.verify(); w.to_interactive_html('standalone-readiness.html')")
+            (cd "$envdir" && "$envdir/bin/python" -c "import importlib.util,pandas as pd,xplora; assert importlib.util.find_spec('xplora_eda') is None; w=xplora.Policy('release','1','Standalone check',(xplora.AcceptanceRule('rows','minimum_rows',1),)).start(pd.DataFrame({'x':[1,2]})); w.verify(); w.to_interactive_html('standalone-readiness.html')")
             "$envdir/bin/python" -m pip install "${archive}[eda]" /tmp/eda-wheel/*.whl
             "$envdir/bin/python" -m pip check
-            (cd /tmp && "$envdir/bin/python" -c "import pandas as pd,xplora; w=xplora.Policy('release','1','Integrated check',(xplora.AcceptanceRule('rows','minimum_rows',1),)).start(pd.DataFrame({'x':[1,2]})); r=w.discover(); assert r.to_dict()['rows']==2; w.verify(); w.to_interactive_html('integrated-readiness.html')")
+            (cd "$envdir" && "$envdir/bin/python" -c "import pandas as pd,xplora; w=xplora.Policy('release','1','Integrated check',(xplora.AcceptanceRule('rows','minimum_rows',1),)).start(pd.DataFrame({'x':[1,2]})); r=w.discover(); assert r.to_dict()['rows']==2; w.verify(); w.to_interactive_html('integrated-readiness.html')")
             rm -rf "$envdir"
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
