@@ -4,17 +4,36 @@
 
 Before a dataset is used in a report or a predictive model, someone needs to establish whether it meets the requirements for that particular use. Xplora is a Python framework for that work. It brings data investigation, validation, preparation and verification into a single workflow, with a record of the evidence and decisions behind each change.
 
-## Interactive workspace preview
+## Interactive readiness workspace
 
-The readiness workspace shows policy outcomes, unresolved priorities, transformation impact and the decision history. The example below is an invented 200-rule browser-test dataset, with 50 deliberately failing completeness checks. The searchable outcomes table, paginated history and mobile workspace were captured from the running development report.
+The example uses the Wine dataset from scikit-learn with deliberately introduced missingness and a repeated record. It demonstrates a controlled approval and verification workflow, not defects in the original dataset. After the repeated record is removed, 179 input records become 178 prepared records. The policy remains blocked because the alcohol completeness requirement is still unmet.
 
-![Development report overview](docs/screenshots/overview-1440.jpg)
+### Readiness overview
 
-[Policy outcomes](docs/screenshots/rules-1440.jpg) · [Unresolved priorities](docs/screenshots/priorities-1440.jpg) · [Decision history](docs/screenshots/history-1440.jpg) · [Mobile view](docs/screenshots/overview-390.jpg)
+![Readiness overview with status, six workflow stages and verified rule outcomes](docs/screenshots/overview.jpg)
 
-[Browser verification](https://github.com/LeonardLeo/Xplora/actions/runs/48045180765) · [Development branch](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
+### Policy outcomes
 
-The library is still in development and has not been released.
+![Verified policy outcomes with passed and failed rules](docs/screenshots/rules.jpg)
+
+### Transformation impact
+
+![Before-and-after counts and policy status, with missingness transitions](docs/screenshots/impact.jpg)
+
+### Recorded approvals and audit trail
+
+![Recorded approval with the operation, reason and row-loss fraction](docs/screenshots/approvals.jpg)
+
+![Latest recorded events and searchable decision history](docs/screenshots/audit.jpg)
+
+### Mobile workspace
+
+<img src="docs/screenshots/mobile.jpg" alt="Mobile readiness report and recorded workflow stages" width="390">
+
+[Unresolved priorities](docs/screenshots/priorities.jpg) · [Browser verification](https://github.com/LeonardLeo/Xplora/actions/runs/48054825747) · [Development implementation](https://github.com/LeonardLeo/Xplora/tree/portfolio/xplora-foundation)
+
+The library remains unreleased. The report reflects recorded approvals; it does not authenticate the approver or automatically approve changes.
+
 
 ## How it works
 
