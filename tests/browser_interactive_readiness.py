@@ -21,6 +21,7 @@ def main():
     decision=Policy("decision","1","Treatment comparison fixture",(AcceptanceRule("coverage","missing_fraction",0.,"amount"),)).start(pd.DataFrame({"amount":[1.,None,3.,4.],"label":[" a ","b","c","d"]}))
     plan=decision.propose([Change("fill","fill","Fixture replacement","amount",2.),Change("strip","strip_text","Fixture label cleanup","label")])
     decision.compare_previews(plan_id=plan,alternatives={"Clean labels only":["strip"],"Fill missing":["fill"]})
+    decision.preview(plan_id=plan,selected_ids=["fill"])
     decision.prepare(plan_id=plan,approved_ids=["fill"],approved_by="fixture owner",reason="Controlled test")
     decision.verify()
     decision_path=out/"decision.html";decision.to_interactive_html(decision_path)
@@ -75,9 +76,9 @@ def main():
                 else:page.locator(".sidebar").get_by_role("button",name=name,exact=True).click()
             assert page.get_by_role("heading",name="Verification gate").is_visible()
             nav_decision("Treatment comparison evidence")
-            assert page.locator(".decision-option").count()==2
+            assert page.locator(".decision-option").count()==3
             assert "Clean labels only" in page.locator(".decision-option").first.inner_text()
-            assert "Fill missing" in page.locator(".decision-option").last.inner_text()
+            assert "Fill missing" in page.locator(".decision-option").nth(1).inner_text()
             assert "4" in page.locator(".decision-option").last.inner_text()
             page.screenshot(path=str(out/f"comparison-{width}.png"))
             nav_decision("Verified transformation impact")
