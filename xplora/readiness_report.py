@@ -237,7 +237,7 @@ def readiness_interactive_html(record,path=None):
                          "panel":"impact"})
     else:
         overview.append({"title":"Verification required","description":"No current verification is available. Review and verify the current data before relying on rule outcomes.","rows":[],"panel":"rules"})
-    overview.insert(0, {"title":"Treatment decision ledger","description":"Trace proposals, previews, applied operations and verification in their recorded sequence.","rows":[{"label":"Current verification","value":"Current" if record["verification_current"] else "Required"},{"label":"Pending plan","value":"Yes" if record["pending_plan"] else "No"}],"panel":"lifecycle"})
+    overview.append({"title":"Treatment decision ledger","description":"Trace proposals, previews, applied operations and verification in their recorded sequence.","rows":[{"label":"Current verification","value":"Current" if record["verification_current"] else "Required"},{"label":"Pending plan","value":"Yes" if record["pending_plan"] else "No"}],"panel":"lifecycle"})
     # Separate historical evidence and decisions from current verification.
     evidence=[]
     proposals=[]
