@@ -44,4 +44,4 @@ The BuildML example follows its published 2.7.0 Session interface. This guide de
 
 ## Installation status
 
-Development wheels are built and checked in CI. Package names and licence approval must be confirmed before public publication. Until then, use the documented source installation. Do not assume an identically named package on a public index belongs to this project.
+Install Xplora from [PyPI](https://pypi.org/project/xplora/0.1.0/) with `python -m pip install xplora`. To include the optional discovery engine, use `python -m pip install "xplora[eda]"`. See the [installation guide](../README.md#installation) for source checkout instructions.

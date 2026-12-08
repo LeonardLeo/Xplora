@@ -24,7 +24,9 @@ The [recorded dependency review](https://github.com/LeonardLeo/Xplora/actions/ru
 
 The enhanced inventory saves installed notice files, their SHA-256 hashes and metadata for review. It does not grant legal clearance. Review the actual notices from the new run, including bundled components of numerical libraries. The combined audit now installs the pinned EDA engine as well as Xplora. The earlier scan did not cover that combined environment.
 
-### Remaining publication gates
+### Pre-publication audit snapshot
+
+See the [0.1.0 release record](publishing.md#release-record) for the completed publication and verification.
 
 - Apache-2.0 selected by the maintainer on 8 December 2026. The licence text and package metadata are prepared; verify both built distributions and third-party notices before publication.
 - Confirm ownership and availability of the intended PyPI distribution name directly through the maintainer account. Search results alone do not establish name availability.
