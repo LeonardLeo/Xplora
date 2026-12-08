@@ -29,7 +29,7 @@ def main():
             page.on("request",lambda r: external.append(r.url) if r.url.startswith(("http://","https://")) else None)
             page.goto(path.resolve().as_uri())
             assert page.get_by_role("heading",name="Xplora readiness report").is_visible()
-            assert page.get_by_text("BLOCKED",exact=True).is_visible()
+            assert page.locator("header .status").get_by_text("BLOCKED",exact=True).is_visible()
             assert page.get_by_text("1 passed · 1 failed · 0 unassessed",exact=True).is_visible()
             page.get_by_role("link",name="Priorities").focus()
             page.keyboard.press("Enter")
