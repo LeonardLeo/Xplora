@@ -3,7 +3,7 @@
 - Confirm the latest EDA revision is verified and pin it in integration and package checks.
 - Run numerical cross-checks, real-data workflows, supported-platform and older-dependency checks.
 - Review EDA accessibility results and inspect actual screenshots; manual assistive technology testing remains separate.
-- Review licence inventory and actual notices. Select the project licence with maintainer approval.
+- Review licence inventory and actual notices. Verify the approved Apache-2.0 licence.
 - Confirm PyPI names are available to the maintainer. Install both wheels together in a clean environment. Verify package metadata.
 - Review API examples, documentation and README for consistency with the code.
 - Keep Xplora model-agnostic. BuildML remains the model training and evaluation workflow. Do not publish without approval.
@@ -26,7 +26,7 @@ The enhanced inventory saves installed notice files, their SHA-256 hashes and me
 
 ### Remaining publication gates
 
-- Select and approve a project licence, then add its text and consistent package metadata. No licence has been chosen by this audit.
+- Apache-2.0 selected by the maintainer on 8 December 2026. The licence text and package metadata are prepared; verify both built distributions and third-party notices before publication.
 - Confirm ownership and availability of the intended PyPI distribution name directly through the maintainer account. Search results alone do not establish name availability.
 - Inspect the enhanced notice inventory and verify installed-wheel report exports and current integration workflows.
 - Confirm the EDA pin against the final accepted revision before publishing and settle whether discovery remains an optional installation.

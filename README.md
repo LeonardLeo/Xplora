@@ -149,8 +149,12 @@ Source: Fanaee-T, H. (2013). Bike Sharing [Dataset]. UCI Machine Learning Reposi
 - [Release checklist](docs/release-checklist.md)
 - [Unreleased changelog](CHANGELOG.md)
 
-Xplora is a local, in-memory library. Reports, plans and fingerprints can contain or reveal sensitive information. Integrity checks are not cryptographic signatures, authenticated approval or a full transformation replay. Passing a policy does not establish fitness for every use. Public release and licence selection require maintainer approval.
+Xplora is a local, in-memory library. Reports, plans and fingerprints can contain or reveal sensitive information. Integrity checks are not cryptographic signatures, authenticated approval or a full transformation replay. Passing a policy does not establish fitness for every use. Public package release remains subject to final verification.
 
 ## Interactive reporting
 
 `workflow.to_interactive_html('readiness-workspace.html')` exports the dedicated offline readiness workspace, with its own packaged renderer and assets. The EDA dependency remains available for discovery calculations. Use `to_html()` for the static report. Browser tests cover treatment comparisons, verified completeness changes, approval history and responsive navigation at widths of 320, 390, 768 and 1440 pixels. The exported workspace is read-only and cannot approve or apply treatments.
+
+## Licence and citation
+
+The original project software and documentation are available under [Apache 2.0](LICENSE). Third-party datasets and dependencies retain their own terms. See [NOTICE](NOTICE) for attribution and [CITATION.cff](CITATION.cff) for citation details. Version 0.1.0 remains unreleased.
