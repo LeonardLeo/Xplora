@@ -58,12 +58,7 @@ def readiness_html(record,path=None):
                 '<div class="impact-count"><span>Net rows removed</span><strong>'+f"{removed:,}"+'</strong><small>'+f"{ratio:.2%} of source"+'</small></div></div>'
                 '<div class="status-transition"><span>Policy before: <b>'+_text(verified["before"]["status"])+'</b></span><span>Policy after: <b>'+_text(verified["after"]["status"])+'</b></span></div>'
                 '<p class="muted">A change in row count is not proof that every rule now passes.</p>')
-        impact+=_table(["Measure","Original","Verified"],[
-            ("Rows",verified["before"]["rows_checked"],verified["after"]["rows_checked"]),
-            ("Policy status",verified["before"]["status"],verified["after"]["status"])])
-        impact+='<h3>Missingness transitions</h3>'+_table(["Field","Original","Verified"],[
-            (x["column"],_measure(x["before"],"missing_fraction"),_measure(x["after"],"missing_fraction"))
-            for x in verified["changes_in_missing_fraction"] if x["before"]!=x["after"]])
+
     else:
         impact="<p>No current verification.</p>"
     if assessment is not None:
@@ -93,6 +88,12 @@ def readiness_html(record,path=None):
             '<div class="decision-options">'+"".join(charts[:12])+'</div>' if charts else '<p>No comparable missingness changes.</p>')
         if len(charts)>12:
             impact+='<p>Showing 12 largest absolute changes. All comparable fields are listed below.</p>'
+        impact+=_table(["Measure","Original","Verified"],[
+            ("Rows",verified["before"]["rows_checked"],verified["after"]["rows_checked"]),
+            ("Policy status",verified["before"]["status"],verified["after"]["status"])])
+        impact+='<h3>Missingness transitions</h3>'+_table(["Field","Original","Verified"],[
+            (x["column"],_measure(x["before"],"missing_fraction"),_measure(x["after"],"missing_fraction"))
+            for x in verified["changes_in_missing_fraction"] if x["before"]!=x["after"]])
         impact+='<h3>Verified distribution and schema changes</h3><p>'+_text(comparison.get("warning","No distribution comparison recorded."))+'</p>'
         impact+='<p>Distribution sample rows: '+_text(comparison.get("reference_distribution_rows"))+' before, '+_text(comparison.get("current_distribution_rows"))+' after.</p>'
         impact+='<p>Added fields: '+_text(", ".join(comparison.get("added_columns", [])) or "None")+' | Removed fields: '+_text(", ".join(comparison.get("removed_columns", [])) or "None")+'</p>'
